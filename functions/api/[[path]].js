@@ -1,5 +1,6 @@
 // functions/api/[[path]].js
 // 所有 /api/* 请求都进这里。D1 通过 env.DB 访问，密钥通过 env.JWT_SECRET。
+// ✅ 最终版：清理 visitor_key / 认证区分日志 / id 校验 / 配置自检（不再把配置异常伪装成「未登录」）
 
 const enc = new TextEncoder();
 
@@ -35,7 +36,26 @@ const verifyPw = async (password, stored) => {
 };
 
 /* ---------------- Token：`<sig>.<uid>` ----------------
-   ✅ 签名用 base64url，整体只含 [A-Za-z0-9_.-]，URL / Cookie 安全 */
+   ✅ 签名用 base64url，整体只含 [A-Za-z0-9_.-]，URL / Cookie 安全
+   ⚠️ 密钥缺失时直接抛错，不再静默回落 'dev'（否则会签发一把验不过的假凭证） */
+function requireSecret(env) {
+  const s = env && env.JWT_SECRET;
+  if (!s || String(s).trim().length < 8) {
+    const e = new Error('SERVER_MISCONFIG: JWT_SECRET 未设置或过短');
+    e.code = 'SERVER_MISCONFIG';
+    throw e;
+  }
+  return String(s).trim();
+}
+function requireDB(env) {
+  if (!env || !env.DB || typeof env.DB.prepare !== 'function') {
+    const e = new Error('SERVER_MISCONFIG: D1 绑定缺失（需在 Pages 绑定 DB -> wish-db）');
+    e.code = 'SERVER_MISCONFIG';
+    throw e;
+  }
+  return env.DB;
+}
+
 const signToken = async (id, secret) =>
   `${id}.${b64url(await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(String(id))))}`;
 
@@ -44,7 +64,7 @@ const verifyToken = async (token, secret) => {
   const i = t.lastIndexOf('.');
   if (i < 1) return false;
   const id = t.slice(0, i), sig = t.slice(i + 1);
-  if (!/^\d+$/.test(id) || !sig) return false;
+  if (!/^\d+$/.test(id) || !sig) return false;          // ✅ id 必须纯数字，杜绝脏值进 SQL
   try {
     return await crypto.subtle.verify('HMAC', await hmacKey(secret), unb64url(sig), enc.encode(id));
   } catch { return false; }
@@ -76,15 +96,45 @@ const err = (status, msg, extra) =>
 const getCookie = (req, name) =>
   (req.headers.get('cookie') || '').split('; ').find(c => c.startsWith(name + '='))?.split('=')[1];
 
+/* ✅ 返回：{ user } 正常 / null 未登录 / { misconfig: true } 配置异常（调用方回 500，不伪装成 401） */
 async function me(req, env) {
   const token = getCookie(req, 'token')
     || (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
-  if (!token) return null;
-  if (!(await verifyToken(token, env.JWT_SECRET || 'dev'))) return null;
+
+  if (!token) {
+    console.log('[auth] no token');
+    return null;
+  }
+
+  let secret;
+  try { secret = requireSecret(env); }
+  catch (e) { console.log('[auth] misconfig:', e.message); return { misconfig: e.message }; }
+
+  let db;
+  try { db = requireDB(env); }
+  catch (e) { console.log('[auth] misconfig:', e.message); return { misconfig: e.message }; }
+
+  if (!(await verifyToken(token, secret))) {
+    console.log('[auth] verify FAILED | secretSet=' + !!env.JWT_SECRET +
+                ' | tokenHead=' + token.slice(0, 24));
+    return null;
+  }
+
   const id = token.slice(0, token.lastIndexOf('.'));
-  const row = await env.DB.prepare('select id, username, nickname, invite_code from users where id=?')
-    .bind(id).first();
-  return row || null;
+  if (!/^\d+$/.test(id)) {
+    console.log('[auth] bad id in token:', id);
+    return null;
+  }
+
+  try {
+    const row = await db.prepare('select id, username, nickname, invite_code from users where id=?')
+      .bind(id).first();
+    if (!row) console.log('[auth] user not found, id=', id);
+    return row || null;
+  } catch (e) {
+    console.log('[auth] db error:', e && e.message ? e.message : e);
+    return { misconfig: 'D1 查询失败: ' + (e && e.message ? e.message : 'unknown') };
+  }
 }
 
 /* ---------------- 主路由 ---------------- */
@@ -108,7 +158,9 @@ async function handle(context) {
   const p = url.pathname.replace(/^\/api/, '');        // /api/login -> /login
   const body = (req.method === 'POST' || req.method === 'PUT')
     ? await req.json().catch(() => ({})) : {};
-  const user = await me(req, env);
+  const auth = await me(req, env);
+  if (auth && auth.misconfig) return err(500, auth.misconfig);
+  const user = auth && !auth.misconfig ? auth : null;
 
   /* ---- 注册（支持邀请码自动加好友） ---- */
   if (p === '/register' && req.method === 'POST') {
@@ -116,20 +168,22 @@ async function handle(context) {
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(username || '')) return err(400, '账号需 3–20 位字母/数字/下划线');
     if ((password || '').length < 6) return err(400, '密码至少 6 位');
 
-    const exist = await env.DB.prepare('select 1 from users where username=?').bind(username).first();
+    const DB = requireDB(env);          // 缺绑定 -> 500，不会伪装成 401
+
+    const exist = await DB.prepare('select 1 from users where username=?').bind(username).first();
     if (exist) return err(409, '账号已存在');
 
     // ✅ 邀请码先校验，无效直接拒绝，不再产生「建了号但邀请码没生效」的半成品
     let hostId = null;
     if (inviteCode) {
-      const host = await env.DB.prepare('select id from users where invite_code=?')
+      const host = await DB.prepare('select id from users where invite_code=?')
         .bind(String(inviteCode).toUpperCase().trim()).first();
       if (!host) return err(400, '邀请码无效');
       hostId = host.id;
     }
 
     const invite_code = genCode();
-    const r = await env.DB.prepare(
+    const r = await DB.prepare(
       'insert into users (username,password_hash,nickname,invite_code) values (?,?,?,?)'
     ).bind(username, await hashPw(password), nickname || username, invite_code).run();
 
@@ -137,13 +191,13 @@ async function handle(context) {
     if (!uid) return err(500, '建号失败，请重试');
 
     if (hostId && hostId !== uid) {
-      await env.DB.batch([
-        env.DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(uid, hostId),
-        env.DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(hostId, uid),
+      await DB.batch([
+        DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(uid, hostId),
+        DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(hostId, uid),
       ]);
     }
 
-    const token = (await signToken(uid, env.JWT_SECRET || 'dev')) + '.' + uid;
+    const token = (await signToken(uid, requireSecret(env))) + '.' + uid;
     return json(
       { ok: true, token, user: { id: uid, username, nickname: nickname || username, invite_code } },
       { headers: { 'Set-Cookie': `token=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000` } }
@@ -153,12 +207,13 @@ async function handle(context) {
   /* ---- 登录 ---- */
   if (p === '/login' && req.method === 'POST') {
     const { username, password } = body;
-    const row = await env.DB.prepare(
+    const DB = requireDB(env);
+    const row = await DB.prepare(
       'select id,username,nickname,password_hash,invite_code from users where username=?'
     ).bind(username).first();
     if (!row || !(await verifyPw(password || '', row.password_hash))) return err(401, '账号或密码不对');
 
-    const token = (await signToken(row.id, env.JWT_SECRET || 'dev')) + '.' + row.id;
+    const token = (await signToken(row.id, requireSecret(env))) + '.' + row.id;
     return json(
       { ok: true, token, user: { id: row.id, username: row.username, nickname: row.nickname, invite_code: row.invite_code } },
       { headers: { 'Set-Cookie': `token=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000` } }
@@ -168,17 +223,20 @@ async function handle(context) {
   /* ---- 主人信息（免登录） ---- */
   if (p.startsWith('/user/')) {
     const code = decodeURIComponent(p.split('/')[2] || '');
-    const u = await env.DB.prepare('select id,nickname,username from users where invite_code=? or username=?')
+    const DB = requireDB(env);
+    const u = await DB.prepare('select id,nickname,username from users where invite_code=? or username=?')
       .bind(code.toUpperCase(), code).first();
     if (!u) return err(404, '链接无效');
-    const c = await env.DB.prepare('select count(*) as n from wishes where to_id=?').bind(u.id).first();
+    const c = await DB.prepare('select count(*) as n from wishes where to_id=?').bind(u.id).first();
     return json({ id: u.id, nickname: u.nickname, username: u.username, wishCount: (c && c.n) || 0 });
   }
 
-  /* ---- 公开页（免登录，好友写给主人） ---- */
+  /* ---- 公开页（免登录，好友写给主人）
+     ✅ 已彻底移除 visitor_key，完全兼容现有 wishes 表结构，无需任何 alter table ---- */
   if (p.startsWith('/public/')) {
     const code = decodeURIComponent(p.split('/')[2] || '');
-    const u = await env.DB.prepare('select id,nickname,username from users where invite_code=? or username=?')
+    const DB = requireDB(env);
+    const u = await DB.prepare('select id,nickname,username from users where invite_code=? or username=?')
       .bind(code.toUpperCase(), code).first();
     if (!u) return err(404, '链接无效');
 
@@ -191,25 +249,25 @@ async function handle(context) {
       if (trimmedText.length > MAX_WISH) return err(400, `祝福太长啦（最多 ${MAX_WISH} 字）`);
 
       if (user) {
-        await env.DB.prepare(
-          'insert into wishes (from_id,to_id,from_name,visitor_key,date,text,wish_type) values (?,?,?,?,?,?,?) ' +
+        await DB.prepare(
+          'insert into wishes (from_id,to_id,from_name,date,text,wish_type) values (?,?,?,?,?,?) ' +
           'on conflict(from_id,to_id,date) do update set text=excluded.text, created_at=unixepoch()'
-        ).bind(user.id, u.id, null, null, date, trimmedText, 'bless').run();
+        ).bind(user.id, u.id, null, date, trimmedText, 'bless').run();
       } else {
         const name = (visitorName || '').trim();
         if (!name) return err(400, '请填写你的昵称');
-        // ✅ visitor_key 区分同名不同设备；旧数据（visitor_key 为 null）按 from_name 命中后一并回填
-        const vkey = name + '|' + ((req.headers.get('user-agent') || '').slice(0, 64));
-        const ex = await env.DB.prepare(
-          'select id from wishes where to_id=? and date=? and (visitor_key=? or (visitor_key is null and from_name=?))'
-        ).bind(u.id, date, vkey, name.slice(0, 20)).first();
+        const vname = name.slice(0, 20);
+        // 同一昵称同一天只留一条，重复写则覆盖
+        const ex = await DB.prepare(
+          'select id from wishes where to_id=? and date=? and from_name=?'
+        ).bind(u.id, date, vname).first();
         if (ex) {
-          await env.DB.prepare('update wishes set text=?, visitor_key=?, created_at=unixepoch() where id=?')
-            .bind(trimmedText, vkey, ex.id).run();
+          await DB.prepare('update wishes set text=?, created_at=unixepoch() where id=?')
+            .bind(trimmedText, ex.id).run();
         } else {
-          await env.DB.prepare(
-            'insert into wishes (from_id,to_id,from_name,visitor_key,date,text,wish_type) values (?,?,?,?,?,?,?)'
-          ).bind(null, u.id, name.slice(0, 20), vkey, date, trimmedText, 'bless').run();
+          await DB.prepare(
+            'insert into wishes (from_id,to_id,from_name,date,text,wish_type) values (?,?,?,?,?,?)'
+          ).bind(null, u.id, vname, date, trimmedText, 'bless').run();
         }
       }
       return json({ ok: true });
@@ -228,31 +286,23 @@ async function handle(context) {
           : 'select id,date,text,from_id,from_name,wish_type from wishes where to_id=? and from_id=? order by date';
         params = pre ? [u.id, user.id, pre] : [u.id, user.id];
       } else {
-        const vkey = (url.searchParams.get('visitorKey') || '').trim();
         const visitorName = (url.searchParams.get('visitorName') || '').trim();
-        if (!vkey && !visitorName) {
+        if (!visitorName) {
           return json({ owner: u.nickname || u.username, username: u.username, list: [] });
         }
         sql = pre
-          ? 'select id,date,text,from_id,from_name,wish_type from wishes where to_id=? and visitor_key=? and date like ? order by date'
-          : 'select id,date,text,from_id,from_name,wish_type from wishes where to_id=? and visitor_key=? order by date';
-        params = pre ? [u.id, vkey, pre] : [u.id, vkey];
-        // 兼容旧数据：没有 visitor_key 的旧行仍按昵称命中
-        if (!vkey && visitorName) {
-          sql = pre
-            ? 'select id,date,text,from_id,from_name,wish_type from wishes where to_id=? and from_name=? and date like ? order by date'
-            : 'select id,date,text,from_id,from_name,wish_type from wishes where to_id=? and from_name=? order by date';
-          params = pre ? [u.id, visitorName, pre] : [u.id, visitorName];
-        }
+          ? 'select id,date,text,from_id,from_name,wish_type from wishes where to_id=? and from_name=? and date like ? order by date'
+          : 'select id,date,text,from_id,from_name,wish_type from wishes where to_id=? and from_name=? order by date';
+        params = pre ? [u.id, visitorName.slice(0, 20), pre] : [u.id, visitorName.slice(0, 20)];
       }
 
-      const r = await env.DB.prepare(sql).bind(...params).all();
+      const r = await DB.prepare(sql).bind(...params).all();
       const names = {}, results = [];
       for (const w of (r.results || [])) {
         let fromName = w.from_name || null;
         if (!fromName && w.from_id != null) {
           if (!names[w.from_id]) {
-            names[w.from_id] = (await env.DB.prepare('select nickname from users where id=?')
+            names[w.from_id] = (await DB.prepare('select nickname from users where id=?')
               .bind(w.from_id).first())?.nickname || null;
           }
           fromName = names[w.from_id];
@@ -266,6 +316,12 @@ async function handle(context) {
     }
 
     return err(405, 'method not allowed');
+  }
+
+  // ✅ 登录态自检：前端可用它判断 token 是否真被认可，而不是靠业务 401 猜
+  if (p === '/me') {
+    if (!user) return err(401, '未登录');
+    return json({ id: user.id, username: user.username, nickname: user.nickname, invite_code: user.invite_code });
   }
 
   if (!user) return err(401, '未登录');
@@ -386,6 +442,11 @@ export async function onRequest(context) {
   try {
     return await handle(context);
   } catch (e) {
+    // ✅ 配置类错误单独识别，返回可读的 500，而不是伪装成「未登录」
+    if (e && e.code === 'SERVER_MISCONFIG') {
+      console.error('[api] misconfig:', e.message);
+      return err(500, e.message);
+    }
     console.error('[api] error:', e && e.stack ? e.stack : e);
     return err(500, String(e && e.message ? e.message : 'server error'));
   }
