@@ -145,6 +145,88 @@
   .wish .d{font-size:12px;color:var(--gold);margin-bottom:5px}
   .wish .t{font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
   .foot{color:var(--sub);font-size:12px;text-align:center;margin-top:24px;line-height:1.8}
+
+  /* ============================================================
+     📱 移动端自适应（≤ 640px，覆盖绝大多数手机竖屏）
+     ============================================================ */
+  @media (max-width: 640px){
+    body{padding:10px;font-size:14px}
+
+    .wrap{max-width:100%}
+
+    /* --- 登录页 --- */
+    .authbox{margin:2vh auto;padding:20px 16px;border-radius:12px}
+    h1{font-size:20px}
+    .tip{font-size:12px;margin-bottom:14px}
+    input,textarea{padding:10px;font-size:16px}   /* 16px 防止 iOS 自动缩放 */
+    textarea{min-height:100px}
+    .demo{font-size:11px;padding:8px}
+
+    /* --- 顶栏 --- */
+    .top{padding:10px 12px;gap:10px;margin-bottom:10px;border-radius:10px}
+    .top .who{font-size:13px;width:100%;text-align:center;order:-1}
+    .topright{width:100%;justify-content:center}
+    .tabs{width:100%;justify-content:center}
+    .tab{padding:6px 10px;font-size:13px;flex:1;text-align:center;min-width:0}
+
+    /* --- 面板通用 --- */
+    .panel{padding:14px;border-radius:10px}
+
+    /* --- 日历 --- */
+    .calhead{flex-wrap:wrap;margin-bottom:10px}
+    .calhead h2{font-size:16px;width:100%;text-align:center;margin-bottom:6px}
+    .nav{width:100%;justify-content:center}
+    .nav button{padding:8px 10px;font-size:12px;min-width:0}
+    .grid{gap:3px}
+    .wd{font-size:10px;padding:3px 0}
+    .day{aspect-ratio:1/1;border-radius:6px;padding:3px}
+    .day .n{font-size:11px}
+    .day .dot{width:5px;height:5px;top:3px;right:3px}
+    .day .prev{font-size:0;display:none}     /* 格子太小，隐藏预览文字 */
+    .legend{font-size:11px;gap:10px}
+
+    /* --- 卡片列表 --- */
+    .list2{grid-template-columns:1fr;gap:10px}
+    .wcard{padding:12px}
+    .wcard .t{font-size:13px}
+    .empty2{padding:28px 8px;font-size:12px}
+
+    /* --- 弹窗 --- */
+    .mask{padding:10px}
+    .modal{max-width:100%;padding:18px 14px;border-radius:12px;max-height:92vh}
+    .modal h3{font-size:16px}
+    .modal .sub{font-size:11px;margin-bottom:10px}
+    .close{font-size:24px}
+    #wishText{min-height:120px;font-size:16px}
+
+    /* --- 好友页 --- */
+    .search{flex-direction:column;gap:8px}
+    .search input{font-size:16px}
+
+    /* --- 公开页 --- */
+    #publicView{margin:2vh auto;padding:0 6px}
+    .wish{padding:12px;border-radius:9px}
+    .wish .t{font-size:14px}
+  }
+
+  /* --- 小屏手机（≤ 380px，iPhone SE / 老安卓）再紧一点 --- */
+  @media (max-width: 380px){
+    body{padding:8px}
+    .tab{font-size:12px;padding:5px 6px}
+    .day .n{font-size:10px}
+    .grid{gap:2px}
+    .nav button{padding:6px 8px;font-size:11px}
+    .authbox{padding:16px 12px}
+    .demo{display:none}
+  }
+
+  /* --- 横屏（landscape）日历也别太挤 --- */
+  @media (max-height: 480px) and (orientation: landscape){
+    body{padding:8px}
+    .authbox{margin:1vh auto;padding:14px}
+    .day .prev{font-size:0;display:none}
+    .modal{max-height:95vh}
+  }
 </style>
 </head>
 <body>
