@@ -257,6 +257,12 @@
     <label id="inviteLabel" data-i18n="f.invite"></label>
     <input id="inviteCode" data-i18n-ph="ph.invite">
 
+    <label id="securityQLabel" data-i18n="f.securityQ"></label>
+    <input id="securityQ" data-i18n-ph="ph.securityQ">
+
+    <label id="securityALabel" data-i18n="f.securityA"></label>
+    <input id="securityA" data-i18n-ph="ph.securityA">
+
     <div class="remember-row">
       <label class="remember"><input type="checkbox" id="remember"> <span data-i18n="f.remember"></span></label>
     </div>
@@ -264,6 +270,7 @@
     <button id="btnSubmit"></button>
     <div class="msg" id="msg"></div>
     <div class="switch"><span id="switchText"></span><a id="switchLink"></a></div>
+    <div class="switch" id="forgotRow" style="display:none"><a id="forgotLink" data-i18n="link.forgot"></a></div>
 
     <div class="demo" data-i18n-html="auth.demo"></div>
     <div style="text-align:center"><a class="langlink" data-langlink href="javascript:void(0)">Switch to English</a></div>
@@ -357,6 +364,40 @@
     <button id="btnSave"></button>
     <button class="ghost" id="btnShare" style="display:none"></button>
     <div class="linkbox" id="linkBox" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ============ 忘记密码弹窗 ============ -->
+<div class="mask" id="forgotMask">
+  <div class="modal">
+    <span class="close" id="closeForgot">×</span>
+    <h3 id="forgotTitle" data-i18n="forgot.title"></h3>
+    <div class="sub" id="forgotSub" data-i18n="forgot.sub"></div>
+
+    <!-- Step 1: 输账号 -->
+    <div id="forgotStep1">
+      <label data-i18n="f.account"></label>
+      <input id="forgotUsername" data-i18n-ph="ph.username">
+    </div>
+
+    <!-- Step 2: 安全问题+答案 -->
+    <div id="forgotStep2" style="display:none">
+      <div style="margin-bottom:10px;padding:10px;border-radius:8px;background:rgba(245,196,81,.08);border:1px solid var(--gold);font-size:14px;color:var(--gold);line-height:1.6" id="forgotQBox"></div>
+      <label data-i18n="f.securityA"></label>
+      <input id="forgotAnswer" data-i18n-ph="ph.securityA">
+    </div>
+
+    <!-- Step 3: 新密码 -->
+    <div id="forgotStep3" style="display:none">
+      <label data-i18n="forgot.newPw"></label>
+      <input id="forgotNewPw" type="password" autocomplete="new-password" data-i18n-ph="ph.password">
+      <label data-i18n="forgot.confirmPw"></label>
+      <input id="forgotConfirmPw" type="password" autocomplete="new-password" data-i18n-ph="ph.confirm">
+    </div>
+
+    <div class="msg" id="forgotMsg"></div>
+    <button id="btnForgotNext"></button>
+    <button class="ghost" id="btnForgotPrev" style="display:none"></button>
   </div>
 </div>
 
@@ -513,10 +554,13 @@ const I18N = {
     'switch.linkReg': '去注册', 'switch.linkLogin': '去登录',
     'f.account': '账号', 'f.nickname': '昵称（选填）', 'f.password': '密码',
     'f.confirm': '确认密码', 'f.invite': '邀请码（选填）', 'f.remember': '记住密码',
+    'f.securityQ': '安全问题', 'f.securityA': '安全答案',
     'f.visitor': '你的昵称',
     'ph.username': '字母/数字/下划线，3–20 位',
     'ph.nickname': '别人看到的名字，不填就用账号',
     'ph.password': '至少 6 位', 'ph.confirm': '再输一次密码',
+    'ph.securityQ': '例如：你最喜欢的圣诞礼物是什么？',
+    'ph.securityA': '答案写这里，别忘记哦',
     'ph.invite': '填好友的邀请码，注册后自动成为好友',
     'ph.search': '搜索账号 / 昵称，找已注册的用户',
     'ph.visitor': '留个名字，让 TA 知道是谁送的',
@@ -560,6 +604,24 @@ const I18N = {
     'alert.shareUrl': '已复制分享链接：\n{url}',
     'alert.viewUrl': '链接已复制，打开即可翻看 TA 的祝福：\n{url}',
     'alert.shareShort': '链接已复制：\n{url}\n\n{msg.shareTip}',
+    'link.forgot': '忘记密码？',
+    'forgot.title': '找回密码',
+    'forgot.sub': '通过注册时设置的安全问题重置密码',
+    'forgot.step1Sub': '输入你的账号',
+    'forgot.step2Sub': '回答注册时设置的安全问题',
+    'forgot.step3Sub': '设置新密码（至少 6 位）',
+    'forgot.qLabel': '你的安全问题是：',
+    'forgot.newPw': '新密码',
+    'forgot.confirmPw': '确认新密码',
+    'forgot.btnNext': '下一步',
+    'forgot.btnPrev': '上一步',
+    'forgot.btnSubmit': '重置密码',
+    'forgot.success': '密码已重置，请用新密码登录',
+    'forgot.tokenMissing': '请先通过前两步获取重置凭证',
+    'forgot.needQ': '安全问题不能为空',
+    'forgot.needA': '安全答案不能为空',
+    'forgot.pwMismatch': '两次密码不一致',
+    'forgot.pwTooShort': '密码至少 6 位',
     'month': '{y} 年 {m} 月',
     'dayFmt': '{d} 日',
     'week': ['日','一','二','三','四','五','六'],
@@ -591,10 +653,13 @@ const I18N = {
     'switch.linkReg': 'Sign up', 'switch.linkLogin': 'Log in',
     'f.account': 'Username', 'f.nickname': 'Nickname (optional)', 'f.password': 'Password',
     'f.confirm': 'Confirm password', 'f.invite': 'Invite code (optional)', 'f.remember': 'Remember me',
+    'f.securityQ': 'Security question', 'f.securityA': 'Security answer',
     'f.visitor': 'Your name',
     'ph.username': '3–20 letters, digits or underscores',
     'ph.nickname': 'Shown to others; defaults to username',
     'ph.password': 'At least 6 characters', 'ph.confirm': 'Type it again',
+    'ph.securityQ': 'e.g. What is your favorite Christmas gift?',
+    'ph.securityA': 'Write the answer here — don\'t forget it!',
     'ph.invite': 'Enter a friend’s code to auto-add each other',
     'ph.search': 'Search username / nickname',
     'ph.visitor': 'Leave your name so they know who sent it',
@@ -638,6 +703,24 @@ const I18N = {
     'alert.shareUrl': 'Share link copied:\n{url}',
     'alert.viewUrl': 'Link copied — open it to view their wishes:\n{url}',
     'alert.shareShort': 'Link copied:\n{url}\n\n{msg.shareTip}',
+    'link.forgot': 'Forgot password?',
+    'forgot.title': 'Reset your password',
+    'forgot.sub': 'Use the security question you set during sign-up',
+    'forgot.step1Sub': 'Enter your username',
+    'forgot.step2Sub': 'Answer your security question',
+    'forgot.step3Sub': 'Set a new password (at least 6 characters)',
+    'forgot.qLabel': 'Your security question is:',
+    'forgot.newPw': 'New password',
+    'forgot.confirmPw': 'Confirm new password',
+    'forgot.btnNext': 'Next',
+    'forgot.btnPrev': 'Back',
+    'forgot.btnSubmit': 'Reset password',
+    'forgot.success': 'Password reset successful. Please log in with your new password.',
+    'forgot.tokenMissing': 'Please complete the first two steps first',
+    'forgot.needQ': 'Security question cannot be empty',
+    'forgot.needA': 'Security answer cannot be empty',
+    'forgot.pwMismatch': 'Passwords do not match',
+    'forgot.pwTooShort': 'Password must be at least 6 characters',
     'month': '{m} {y}',
     'dayFmt': '{d}',
     'week': ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
@@ -733,9 +816,9 @@ const LS = {
    真接口层
    ============================================================ */
 const RealAPI = {
-  async register(username, password, nickname, inviteCode){
+  async register(username, password, nickname, inviteCode, securityQ, securityA){
     const r = await fetch(API_BASE+'/register', { method:'POST', credentials:'include',
-      headers: withHeaders(), body: JSON.stringify({ username, password, nickname, inviteCode }) });
+      headers: withHeaders(), body: JSON.stringify({ username, password, nickname, inviteCode, securityQ, securityA }) });
     const data = await safeJson(r);
     if(!data.user && !data.token && !data.ok) throw new Error(pickErr(data, '注册失败'));
     return data;
@@ -812,6 +895,21 @@ const RealAPI = {
     const r = await fetch(API_BASE+'/friends', { method:'POST', credentials:'include',
       headers: withHeaders(), body: JSON.stringify({ peerId }) });
     return safeJson(r);
+  },
+  async forgotAsk(username){
+    const r = await fetch(API_BASE+'/forgot/ask', { method:'POST',
+      headers: withHeaders(), body: JSON.stringify({ username }) });
+    return safeJson(r);
+  },
+  async forgotVerify(username, securityA){
+    const r = await fetch(API_BASE+'/forgot/verify', { method:'POST',
+      headers: withHeaders(), body: JSON.stringify({ username, securityA }) });
+    return safeJson(r);
+  },
+  async forgotReset(resetToken, newPassword){
+    const r = await fetch(API_BASE+'/forgot/reset', { method:'POST',
+      headers: withHeaders(), body: JSON.stringify({ resetToken, newPassword }) });
+    return safeJson(r);
   }
 };
 const API = RealAPI;
@@ -885,8 +983,8 @@ function setMode(m){
   $('switchText').textContent = reg ? t('switch.toLogin') : t('switch.toReg');
   $('switchLink').textContent = reg ? t('switch.linkLogin') : t('switch.linkReg');
   $('password').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
-  if(reg){ show('nickLabel'); show('nickname'); show('confirmLabel'); show('confirm'); show('inviteLabel'); show('inviteCode'); }
-  else   { hide('nickLabel'); hide('nickname'); hide('confirmLabel'); hide('confirm'); hide('inviteLabel'); hide('inviteCode'); }
+  if(reg){ show('nickLabel'); show('nickname'); show('confirmLabel'); show('confirm'); show('inviteLabel'); show('inviteCode'); show('securityQLabel'); show('securityQ'); show('securityALabel'); show('securityA'); hide('forgotRow'); }
+  else   { hide('nickLabel'); hide('nickname'); hide('confirmLabel'); hide('confirm'); hide('inviteLabel'); hide('inviteCode'); hide('securityQLabel'); hide('securityQ'); hide('securityALabel'); hide('securityA'); show('forgotRow'); }
   setMsg('');
   validateForm();
 }
@@ -911,6 +1009,14 @@ function validateForm(){
     if(!confirm){ $('confirm').classList.remove('invalid'); }
     else if(confirm !== password){ $('confirm').classList.add('invalid'); ok = false; errMsg = errMsg || trErr('两次密码不一致'); }
     else{ $('confirm').classList.remove('invalid'); }
+    const sq = $('securityQ').value.trim();
+    if(!sq){ $('securityQ').classList.add('invalid'); ok = false; errMsg = errMsg || t('forgot.needQ'); }
+    else if(sq.length > 100){ $('securityQ').classList.add('invalid'); ok = false; errMsg = errMsg || t('forgot.needQ'); }
+    else{ $('securityQ').classList.remove('invalid'); }
+    const sa = $('securityA').value.trim();
+    if(!sa){ $('securityA').classList.add('invalid'); ok = false; errMsg = errMsg || t('forgot.needA'); }
+    else if(sa.length > 100){ $('securityA').classList.add('invalid'); ok = false; errMsg = errMsg || t('forgot.needA'); }
+    else{ $('securityA').classList.remove('invalid'); }
   }
   $('btnSubmit').disabled = !ok;
   setMsg(errMsg, errMsg ? 'err' : '');
@@ -918,18 +1024,21 @@ function validateForm(){
 $('username').addEventListener('input', validateForm);
 $('password').addEventListener('input', validateForm);
 $('confirm').addEventListener('input', validateForm);
+$('securityQ').addEventListener('input', validateForm);
+$('securityA').addEventListener('input', validateForm);
 
 $('btnSubmit').onclick = async () => {
   const username=$('username').value.trim(), password=$('password').value;
   const nickname=$('nickname').value.trim(), confirm=$('confirm').value;
   const inviteCode=$('inviteCode').value.trim();
+  const securityQ=$('securityQ').value.trim(), securityA=$('securityA').value.trim();
   if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return setMsg('账号需 3–20 位字母/数字/下划线','err');
   if(password.length < 6) return setMsg('密码至少 6 位','err');
   $('btnSubmit').disabled = true;
   try{
     if(mode === 'register'){
       if(password !== confirm){ $('btnSubmit').disabled = false; return setMsg('两次密码不一致','err'); }
-      const data = await API.register(username, password, nickname, inviteCode);
+      const data = await API.register(username, password, nickname, inviteCode, securityQ, securityA);
       const tk = pickToken(data); if(tk) localStorage.setItem(TOKEN_KEY, tk);
       me = pickUser(data, nickname || username);
     }else{
@@ -1257,6 +1366,121 @@ $('btnLogout').onclick = () => {
   ensureLangBtn('langBarAuth', 'btnLangAuth');
   $('password').value = ''; $('confirm').value = ''; setMode('login');
 };
+
+/* -------------------- 忘记密码三步 -------------------- */
+let forgotStep = 1, forgotUsername = '', forgotQ = '', resetToken = null;
+
+function resetForgot(){
+  forgotStep = 1; forgotUsername = ''; forgotQ = ''; resetToken = null;
+  $('forgotUsername').value = ''; $('forgotAnswer').value = '';
+  $('forgotNewPw').value = ''; $('forgotConfirmPw').value = '';
+  $('forgotMsg').textContent = ''; $('forgotMsg').className = 'msg';
+}
+
+function showForgot(){
+  resetForgot();
+  $('forgotStep1').style.display = 'block';
+  $('forgotStep2').style.display = 'none';
+  $('forgotStep3').style.display = 'none';
+  $('btnForgotPrev').style.display = 'none';
+  $('btnForgotNext').textContent = t('forgot.btnNext');
+  $('forgotSub').textContent = t('forgot.step1Sub');
+  show('forgotMask');
+  setTimeout(() => $('forgotUsername').focus(), 50);
+}
+function hideForgot(){ hide('forgotMask'); }
+
+$('forgotLink').onclick = showForgot;
+$('closeForgot').onclick = hideForgot;
+$('forgotMask').onclick = e => { if(e.target === $('forgotMask')) hideForgot(); };
+
+$('btnForgotNext').onclick = async () => {
+  try{
+    if(forgotStep === 1){
+      const u = $('forgotUsername').value.trim();
+      if(!u) return setForgotMsg(t('f.account') + ' ' + (LANG==='zh'?'不能为空':'required'), 'err');
+      setForgotMsg(t('loading'));
+      const data = await API.forgotAsk(u);
+      forgotUsername = u; forgotQ = data.securityQ;
+      forgotStep = 2;
+      $('forgotQBox').textContent = t('forgot.qLabel') + ' "' + forgotQ + '"';
+      $('forgotAnswer').value = '';
+      $('forgotStep1').style.display = 'none';
+      $('forgotStep2').style.display = 'block';
+      $('forgotStep3').style.display = 'none';
+      $('btnForgotPrev').style.display = 'block';
+      $('btnForgotNext').textContent = t('forgot.btnNext');
+      $('forgotSub').textContent = t('forgot.step2Sub');
+      setForgotMsg('');
+      setTimeout(() => $('forgotAnswer').focus(), 50);
+
+    }else if(forgotStep === 2){
+      const a = $('forgotAnswer').value.trim();
+      if(!a) return setForgotMsg(t('forgot.needA'), 'err');
+      setForgotMsg(t('loading'));
+      const data = await API.forgotVerify(forgotUsername, a);
+      resetToken = data.resetToken;
+      forgotStep = 3;
+      $('forgotNewPw').value = ''; $('forgotConfirmPw').value = '';
+      $('forgotStep1').style.display = 'none';
+      $('forgotStep2').style.display = 'none';
+      $('forgotStep3').style.display = 'block';
+      $('btnForgotPrev').style.display = 'block';
+      $('btnForgotNext').textContent = t('forgot.btnSubmit');
+      $('forgotSub').textContent = t('forgot.step3Sub');
+      setForgotMsg('');
+      setTimeout(() => $('forgotNewPw').focus(), 50);
+
+    }else if(forgotStep === 3){
+      const p1 = $('forgotNewPw').value;
+      const p2 = $('forgotConfirmPw').value;
+      if(!resetToken) return setForgotMsg(t('forgot.tokenMissing'), 'err');
+      if(p1.length < 6) return setForgotMsg(t('forgot.pwTooShort'), 'err');
+      if(p1 !== p2) return setForgotMsg(t('forgot.pwMismatch'), 'err');
+      setForgotMsg(t('loading'));
+      await API.forgotReset(resetToken, p1);
+      setForgotMsg(t('forgot.success'), 'ok');
+      setTimeout(() => { hideForgot(); setMode('login'); }, 1500);
+    }
+  }catch(e){
+    setForgotMsg(trErr((e && e.message) ? e.message : '网络异常，请重试'), 'err');
+  }
+};
+
+$('btnForgotPrev').onclick = () => {
+  if(forgotStep === 2){
+    forgotStep = 1;
+    $('forgotStep1').style.display = 'block';
+    $('forgotStep2').style.display = 'none';
+    $('forgotStep3').style.display = 'none';
+    $('btnForgotPrev').style.display = 'none';
+    $('btnForgotNext').textContent = t('forgot.btnNext');
+    $('forgotSub').textContent = t('forgot.step1Sub');
+    setForgotMsg('');
+    forgotUsername = ''; forgotQ = '';
+  }else if(forgotStep === 3){
+    forgotStep = 2;
+    $('forgotStep1').style.display = 'none';
+    $('forgotStep2').style.display = 'block';
+    $('forgotStep3').style.display = 'none';
+    $('btnForgotPrev').style.display = 'block';
+    $('btnForgotNext').textContent = t('forgot.btnNext');
+    $('forgotSub').textContent = t('forgot.step2Sub');
+    setForgotMsg('');
+  }
+};
+
+function setForgotMsg(t, cls){
+  const el = $('forgotMsg');
+  if(!el) return;
+  el.textContent = trErr(t || '');
+  el.className = 'msg ' + (cls || '');
+}
+
+$('forgotUsername').addEventListener('keydown', e => { if(e.key === 'Enter') $('btnForgotNext').click(); });
+$('forgotAnswer').addEventListener('keydown',   e => { if(e.key === 'Enter') $('btnForgotNext').click(); });
+$('forgotNewPw').addEventListener('keydown',   e => { if(e.key === 'Enter') $('btnForgotNext').click(); });
+$('forgotConfirmPw').addEventListener('keydown', e => { if(e.key === 'Enter') $('btnForgotNext').click(); });
 
 /* -------------------- 公开页 -------------------- */
 function renderPublicCalendar(data){

@@ -59,6 +59,26 @@ function requireDB(env) {
 const signToken = async (id, secret) =>
   `${id}.${b64url(await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(String(id))))}`;
 
+const signResetToken = async (id, secret) => {
+  const exp = Math.floor(Date.now() / 1000) + 900;
+  const payload = `${id}.${exp}`;
+  const sig = b64url(await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(payload)));
+  return `${payload}.${sig}`;
+};
+
+const verifyResetToken = async (token, secret) => {
+  const t = String(token || '').trim();
+  const parts = t.split('.');
+  if (parts.length !== 3) return null;
+  const [id, exp, sig] = parts;
+  if (!/^\d+$/.test(id) || !/^\d+$/.test(exp)) return null;
+  if (Number(exp) < Math.floor(Date.now() / 1000)) return null;
+  try {
+    const ok = await crypto.subtle.verify('HMAC', await hmacKey(secret), unb64url(sig), enc.encode(id + '.' + exp));
+    return ok ? Number(id) : null;
+  } catch { return null; }
+};
+
 const verifyToken = async (token, secret) => {
   const t = String(token || '').trim();
   const i = t.lastIndexOf('.');
@@ -164,9 +184,13 @@ async function handle(context) {
 
   /* ---- 注册（支持邀请码自动加好友） ---- */
   if (p === '/register' && req.method === 'POST') {
-    const { username, password, nickname, inviteCode } = body;
+    const { username, password, nickname, inviteCode, securityQ, securityA } = body;
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(username || '')) return err(400, '账号需 3–20 位字母/数字/下划线');
     if ((password || '').length < 6) return err(400, '密码至少 6 位');
+    const sq = (securityQ || '').trim();
+    const sa = (securityA || '').trim();
+    if (!sq || sq.length > 100) return err(400, '安全问题需填写且不超过 100 字');
+    if (!sa || sa.length > 100) return err(400, '安全答案需填写且不超过 100 字');
 
     const DB = requireDB(env);          // 缺绑定 -> 500，不会伪装成 401
 
@@ -184,8 +208,8 @@ async function handle(context) {
 
     const invite_code = genCode();
     const r = await DB.prepare(
-      'insert into users (username,password_hash,nickname,invite_code) values (?,?,?,?)'
-    ).bind(username, await hashPw(password), nickname || username, invite_code).run();
+      'insert into users (username,password_hash,nickname,invite_code,security_q,security_a_hash) values (?,?,?,?,?,?)'
+    ).bind(username, await hashPw(password), nickname || username, invite_code, sq, await hashPw(sa)).run();
 
     const uid = r.meta && r.meta.last_row_id;
     if (!uid) return err(500, '建号失败，请重试');
@@ -322,6 +346,42 @@ async function handle(context) {
   if (p === '/me') {
     if (!user) return err(401, '未登录');
     return json({ id: user.id, username: user.username, nickname: user.nickname, invite_code: user.invite_code });
+  }
+
+  /* ---- 忘记密码三步（免登录） ---- */
+  if (p === '/forgot/ask' && req.method === 'POST') {
+    const { username } = body;
+    if (!username) return err(400, '请填写账号');
+    const DB = requireDB(env);
+    const row = await DB.prepare('select id, security_q from users where username=?').bind(username).first();
+    if (!row) return err(404, '用户不存在');
+    if (!row.security_q) return err(400, '该账号未设置安全问题，请联系管理员');
+    return json({ ok: true, securityQ: row.security_q });
+  }
+
+  if (p === '/forgot/verify' && req.method === 'POST') {
+    const { username, securityA } = body;
+    if (!username) return err(400, '请填写账号');
+    const DB = requireDB(env);
+    const row = await DB.prepare('select id, security_a_hash from users where username=?').bind(username).first();
+    if (!row) return err(404, '用户不存在');
+    if (!row.security_a_hash) return err(400, '该账号未设置安全问题');
+    if (!(await verifyPw(String(securityA || '').trim(), row.security_a_hash)))
+      return err(401, '安全答案不对');
+    const token = await signResetToken(row.id, requireSecret(env));
+    return json({ ok: true, resetToken: token });
+  }
+
+  if (p === '/forgot/reset' && req.method === 'POST') {
+    const { resetToken, newPassword } = body;
+    if (!resetToken) return err(400, '缺少重置凭证');
+    if ((newPassword || '').length < 6) return err(400, '密码至少 6 位');
+    const secret = requireSecret(env);
+    const uid = await verifyResetToken(resetToken, secret);
+    if (!uid) return err(400, '重置凭证无效或已过期');
+    const DB = requireDB(env);
+    await DB.prepare('update users set password_hash=? where id=?').bind(await hashPw(newPassword), uid).run();
+    return json({ ok: true });
   }
 
   if (!user) return err(401, '未登录');
