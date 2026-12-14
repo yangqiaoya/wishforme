@@ -34,6 +34,9 @@
   .switch a{color:var(--pri);cursor:pointer;text-decoration:none}
   .msg{margin-top:12px;font-size:13px;min-height:18px}
   .msg.err{color:var(--red)} .msg.ok{color:#4ade80}
+  .remember-row{margin-top:10px}
+  .remember{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:13px;cursor:pointer;margin:0}
+  .remember input{width:auto;margin:0;cursor:pointer}
   .demo{margin-top:16px;padding:10px;border:1px dashed var(--line);border-radius:8px;
         font-size:12px;color:var(--sub);line-height:1.7}
   .badge{font-size:12px;color:var(--sub);padding:5px 8px;border:1px solid var(--line);border-radius:7px}
@@ -121,6 +124,10 @@
 
     <label id="confirmLabel">确认密码</label>
     <input id="confirm" type="password" autocomplete="new-password" placeholder="再输一次密码">
+
+    <div class="remember-row">
+      <label class="remember"><input type="checkbox" id="remember"> 记住密码</label>
+    </div>
 
     <button id="btnSubmit">登 录</button>
     <div class="msg" id="msg"></div>
@@ -224,6 +231,7 @@ const API_BASE  = (window.__API_BASE__ || location.origin + '/api').replace(/\/$
 const SHARE_BASE = location.origin + location.pathname;   // 分享链接前缀
 const TOKEN_KEY = 'wd_token';
 const ME_KEY    = 'wd_me';
+const REMEMBER_KEY = 'wd_remember';
 
 /* ============================================================
    通用工具：安全解析 / 取字段名 / 取 token
@@ -545,6 +553,13 @@ $('btnSubmit').onclick = async () => {
     }
     if(!me || !me.username) me = { username, nickname: username };
     LS.set('me', me);
+    // 记住密码
+    const remember = $('remember').checked;
+    if(remember){
+      localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username, password }));
+    }else{
+      localStorage.removeItem(REMEMBER_KEY);
+    }
     enterApp();
   }catch(e){
     setMsg((e && e.message) ? e.message : '网络异常，请重试','err');
@@ -986,9 +1001,21 @@ async function renderPublic(){
 
 /* -------------------- 启动 -------------------- */
 (function init(){
+  localStorage.removeItem(ME_KEY);
+  localStorage.removeItem(TOKEN_KEY);
   const p = new URLSearchParams(location.search).get('w');
   if(p){ publicToken = p; isPublicMode = true; return renderPublic(); }
-  if(me) enterApp(); else setMode('login');
+  me = null;
+  setMode('login');
+  // 自动填记住的账号密码
+  try{
+    const saved = JSON.parse(localStorage.getItem(REMEMBER_KEY) || 'null');
+    if(saved && saved.username && saved.password){
+      $('username').value = saved.username;
+      $('password').value = saved.password;
+      $('remember').checked = true;
+    }
+  }catch(e){}
 })();
 </script>
 </body>
