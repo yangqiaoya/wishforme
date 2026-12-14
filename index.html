@@ -1285,6 +1285,7 @@ async function renderPublic(){
   const p = new URLSearchParams(location.search).get('w');
   if(p){ publicToken = p; isPublicMode = true; await renderPublic(); return; }
 
+
   const tk = localStorage.getItem(TOKEN_KEY);
   const cachedMe = LS.get('me', null);
   if(tk && cachedMe && cachedMe.username){
