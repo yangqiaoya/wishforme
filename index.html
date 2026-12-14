@@ -3,83 +3,104 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>祝福日历 · 猫猫的站</title>
+<title>🎄 圣诞祝福日历</title>
 <style>
   :root{
-    --bg:#0e1116; --card:#171c24; --line:#262d38;
-    --txt:#e6e9ee; --sub:#8b95a5; --pri:#4f8cff; --pri2:#3a6fd6; --red:#ff5a5f;
-    --gold:#f5c451; --pink:#ff7a9c;
+    --bg:#0d1f16; --card:#143024; --line:#1e4a37;
+    --txt:#eaf5ef; --sub:#7fa994; --pri:#c41e3a; --pri2:#a01730; --red:#e63946;
+    --gold:#f5c451; --pink:#ff6b9d; --snow:#ffffff; --green:#1e8e3e;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-       background:var(--bg);color:var(--txt);min-height:100vh;padding:20px}
+       background:var(--bg);color:var(--txt);min-height:100vh;padding:20px;
+       background-image:
+         radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,.25), transparent),
+         radial-gradient(1px 1px at 60% 70%, rgba(255,255,255,.18), transparent),
+         radial-gradient(1.5px 1.5px at 80% 20%, rgba(255,255,255,.2), transparent),
+         radial-gradient(1px 1px at 35% 85%, rgba(255,255,255,.15), transparent),
+         radial-gradient(2px 2px at 90% 55%, rgba(255,255,255,.22), transparent);
+       background-size: 400px 400px, 300px 300px, 500px 500px, 250px 250px, 350px 350px;
+       background-attachment: fixed;
+  }
   .wrap{max-width:1100px;margin:0 auto}
 
   /* ===== 登录 / 注册 ===== */
   .authbox{max-width:400px;margin:8vh auto;background:var(--card);
-        border:1px solid var(--line);border-radius:14px;padding:28px}
-  h1{font-size:20px;margin-bottom:6px}
+        border:1px solid var(--line);border-radius:14px;padding:28px;
+        border-top:4px solid var(--pri);
+        box-shadow:0 0 40px rgba(196,30,58,.15)}
+  h1{font-size:22px;margin-bottom:6px;color:var(--gold)}
   .tip{color:var(--sub);font-size:13px;margin-bottom:18px}
   label{display:block;font-size:13px;color:var(--sub);margin:13px 0 6px}
   input,textarea{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--line);
-        background:#11151b;color:var(--txt);font-size:15px;outline:none;font-family:inherit}
-  input:focus,textarea:focus{border-color:var(--pri)}
-  input.invalid{border-color:var(--red);background:rgba(239,68,68,.08)}
+        background:#0a1a12;color:var(--txt);font-size:15px;outline:none;font-family:inherit}
+  input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,196,81,.15)}
+  input.invalid{border-color:var(--red);background:rgba(230,57,70,.08)}
   textarea{resize:vertical;min-height:90px;line-height:1.6}
   button{width:100%;margin-top:18px;padding:11px;border:none;border-radius:9px;
-         background:var(--pri);color:#fff;font-size:15px;cursor:pointer}
-  button:hover{background:var(--pri2)}
-  button:disabled{opacity:.5;cursor:not-allowed}
-  button.ghost{background:transparent;border:1px solid var(--line);color:var(--sub)}
+         background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;font-size:15px;cursor:pointer;
+         font-weight:600;letter-spacing:1px;transition:.15s;
+         box-shadow:0 2px 8px rgba(196,30,58,.3)}
+  button:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(196,30,58,.5)}
+  button:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+  button.ghost{background:transparent;border:1px solid var(--gold);color:var(--gold);
+               box-shadow:none}
+  button.ghost:hover{background:rgba(245,196,81,.1);box-shadow:none;transform:none}
   .switch{margin-top:14px;font-size:13px;color:var(--sub);text-align:center}
-  .switch a{color:var(--pri);cursor:pointer;text-decoration:none}
+  .switch a{color:var(--gold);cursor:pointer;text-decoration:none;font-weight:600}
+  .switch a:hover{text-decoration:underline}
   .msg{margin-top:12px;font-size:13px;min-height:18px}
   .msg.err{color:var(--red)} .msg.ok{color:#4ade80}
   .remember-row{margin-top:10px}
   .remember{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:13px;cursor:pointer;margin:0}
   .remember input{width:auto;margin:0;cursor:pointer}
-  .demo{margin-top:16px;padding:10px;border:1px dashed var(--line);border-radius:8px;
-        font-size:12px;color:var(--sub);line-height:1.7}
-  .badge{font-size:12px;color:var(--sub);padding:5px 8px;border:1px solid var(--line);border-radius:7px}
+  .demo{margin-top:16px;padding:10px;border:1px dashed var(--gold);border-radius:8px;
+        font-size:12px;color:var(--sub);line-height:1.7;
+        background:rgba(245,196,81,.04)}
+  .badge{font-size:12px;color:var(--gold);padding:5px 8px;border:1px solid var(--gold);
+         border-radius:7px;background:rgba(245,196,81,.08)}
 
   /* ===== 顶栏 ===== */
   .top{display:flex;justify-content:space-between;align-items:center;
        background:var(--card);border:1px solid var(--line);border-radius:12px;
-       padding:12px 16px;margin-bottom:14px;gap:12px;flex-wrap:wrap}
+       padding:12px 16px;margin-bottom:14px;gap:12px;flex-wrap:wrap;
+       border-top:3px solid var(--pri)}
   .top .who{font-size:14px}
   .top .who b{color:var(--gold)}
   .tabs{display:flex;gap:6px}
   .tab{padding:7px 14px;border-radius:8px;font-size:14px;cursor:pointer;
-       border:1px solid var(--line);color:var(--sub);background:transparent}
+       border:1px solid var(--line);color:var(--sub);background:transparent;transition:.15s}
+  .tab:hover{color:var(--gold);border-color:var(--gold)}
   .tab.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 
   /* ===== 日历 ===== */
   .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
   .calhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
-  .calhead h2{font-size:17px}
+  .calhead h2{font-size:18px;color:var(--gold)}
   .nav{display:flex;gap:6px;align-items:center}
   .nav button{width:auto;margin:0;padding:6px 12px;font-size:13px}
   .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
   .wd{text-align:center;font-size:11px;color:var(--sub);padding:4px 0}
   .day{aspect-ratio:1/1;border:1px solid var(--line);border-radius:9px;
-       padding:6px;cursor:pointer;position:relative;background:#11151b;
+       padding:6px;cursor:pointer;position:relative;background:#0a1a12;
        display:flex;flex-direction:column;transition:.15s}
-  .day:hover{border-color:var(--pri)}
+  .day:hover{border-color:var(--gold);transform:translateY(-1px)}
   .day.blank{border:none;background:transparent;cursor:default}
-  .day.today{border-color:var(--gold)}
+  .day.today{border-color:var(--gold);border-width:2px;background:rgba(245,196,81,.08)}
   .day .n{font-size:12px;color:var(--sub)}
   .day.has .n{color:var(--gold);font-weight:700}
-  .day.recv{border:1.5px solid var(--pink);background:linear-gradient(135deg, rgba(255,182,193,.18), transparent)}
-  .day.recv .n{color:var(--pink);font-weight:700}
-  .day .dot{position:absolute;top:5px;right:5px;width:6px;height:6px;
-       border-radius:50%;background:var(--pink)}
+  .day.recv{border:1.5px solid var(--pri);background:linear-gradient(135deg, rgba(196,30,58,.12), transparent)}
+  .day.recv .n{color:var(--pri);font-weight:700}
+  .day .dot{position:absolute;top:5px;right:5px;width:7px;height:7px;
+       border-radius:50%;background:var(--pri);box-shadow:0 0 4px rgba(196,30,58,.6)}
   .day .prev{font-size:10px;color:var(--txt);margin-top:auto;line-height:1.3;
        overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .legend{margin-top:12px;font-size:12px;color:var(--sub);display:flex;gap:16px;flex-wrap:wrap}
 
   /* ===== 卡片列表 ===== */
   .list2{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-  .wcard{border:1px solid var(--line);border-radius:11px;padding:14px;background:#11151b}
+  .wcard{border:1px solid var(--line);border-radius:11px;padding:14px;background:#0a1a12;
+         border-left:3px solid var(--gold)}
   .wcard .d{font-size:12px;color:var(--gold);margin-bottom:6px}
   .wcard .t{font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
   .wcard .acts{display:flex;gap:6px;margin-top:12px;align-items:center;flex-wrap:wrap}
@@ -87,19 +108,23 @@
   .empty2{color:var(--sub);font-size:13px;text-align:center;padding:40px 10px;line-height:1.8}
 
   /* ===== 弹窗 ===== */
-  .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;
         align-items:center;justify-content:center;padding:20px;z-index:50}
   .modal{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);
-         border-radius:14px;padding:22px;max-height:86vh;overflow-y:auto}
-  .modal h3{font-size:16px;margin-bottom:4px}
+         border-radius:14px;padding:22px;max-height:86vh;overflow-y:auto;
+         border-top:4px solid var(--pri);
+         box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .modal h3{font-size:18px;margin-bottom:4px;color:var(--gold)}
   .modal .sub{font-size:12px;color:var(--sub);margin-bottom:14px}
-  .close{float:right;cursor:pointer;color:var(--sub);font-size:20px;line-height:1}
-  .linkbox{margin-top:12px;padding:10px;border:1px dashed var(--line);border-radius:8px;
-       font-size:12px;color:var(--pri);word-break:break-all;line-height:1.6}
+  .close{float:right;cursor:pointer;color:var(--sub);font-size:20px;line-height:1;transition:.15s}
+  .close:hover{color:var(--pri)}
+  .linkbox{margin-top:12px;padding:10px;border:1px dashed var(--gold);border-radius:8px;
+       font-size:12px;color:var(--gold);word-break:break-all;line-height:1.6;
+       background:rgba(245,196,81,.04)}
 
   /* ===== 公开页（好友翻看） ===== */
   #publicView{display:none;max-width:640px;margin:4vh auto}
-  .wish{border:1px solid var(--line);border-left:3px solid var(--pink);
+  .wish{border:1px solid var(--line);border-left:3px solid var(--pri);
         border-radius:10px;padding:14px;margin-bottom:10px;background:var(--card)}
   .wish .d{font-size:12px;color:var(--gold);margin-bottom:5px}
   .wish .t{font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
@@ -111,8 +136,8 @@
 
   <!-- ============ 登录 / 注册 ============ -->
   <div class="authbox" id="auth">
-    <h1 id="title">账号登录</h1>
-    <div class="tip" id="subtitle">还没有账号？切到注册，设个名字和密码就行</div>
+    <h1 id="title">🎄 圣诞祝福日历</h1>
+    <div class="tip" id="subtitle">登录或注册，和好友一起写下今年最温暖的圣诞祝福</div>
 
     <label>账号</label>
     <input id="username" autocomplete="username" placeholder="字母/数字/下划线，3–20 位">
@@ -135,8 +160,8 @@
     <div class="switch"><span id="switchText">没有账号？</span><a id="switchLink">去注册</a></div>
 
     <div class="demo">
-      数据存在云端数据库，换设备、清缓存都不会丢。<br>
-      注册后进入日历，可写祝福并生成分享链接给好友。
+      ❄️ 数据存在云端，换设备、清缓存都不会丢。<br>
+      🎁 注册后进入圣诞日历，写下祝福并生成分享链接发给好友，大家一起写满 365 天。
     </div>
   </div>
 
@@ -148,12 +173,12 @@
     <div class="top">
       <div class="who" id="whoBox"></div>
       <div class="tabs">
-        <div class="tab on" data-tab="cal">📅 祝福日历</div>
-        <div class="tab" data-tab="mine">💌 我的祝福</div>
+        <div class="tab on" data-tab="cal">🎄 圣诞日历</div>
+        <div class="tab" data-tab="mine">✍️ 我写的祝福</div>
         <div class="tab" data-tab="received">🎁 收到的祝福</div>
-        <div class="tab" data-tab="friends">👥 好友</div>
+        <div class="tab" data-tab="friends">❄️ 好友</div>
       </div>
-      <button class="ghost" id="btnLogout" style="width:auto;margin:0;padding:7px 14px;font-size:13px">退出</button>
+      <button class="ghost" id="btnLogout" style="width:auto;margin:0;padding:7px 14px;font-size:13px">🎅 退出</button>
     </div>
 
     <!-- 日历 -->
@@ -171,7 +196,7 @@
       <div class="grid" id="wdRow"></div>
       <div class="grid" id="calGrid"></div>
       <div class="legend">
-        <span>🩷 收到祝福</span><span>🟡 我写的</span><span>⭕ 今天</span><span>点任意日期写祝福</span>
+        <span>🎁 收到祝福</span><span>✍️ 我写的</span><span>⭐ 今天</span><span>点任意日期写下祝福</span>
       </div>
     </div>
 
@@ -186,7 +211,7 @@
       <div class="calhead" style="margin-bottom:14px">
         <h2 style="font-size:17px">🎁 好友 / 访客写给你的祝福</h2>
         <div class="nav">
-          <button class="ghost" id="copyShareBtn" style="width:auto">🔗 复制分享链接</button>
+          <button class="ghost" id="copyShareBtn" style="width:auto">🎁 复制分享链接</button>
         </div>
       </div>
       <div class="list2" id="receivedList"></div>
@@ -209,7 +234,7 @@
 <div class="mask" id="mask">
   <div class="modal">
     <span class="close" id="closeModal">×</span>
-    <h3 id="modalTitle">写祝福</h3>
+    <h3 id="modalTitle">🎄 写下祝福</h3>
     <div class="sub" id="modalSub"></div>
     <div id="visitorNameBox" style="display:none;margin-bottom:8px">
       <label style="margin:0 0 4px;font-size:12px;color:var(--sub)">你的昵称</label>
@@ -520,8 +545,8 @@ const VISITOR_KEY = 'wd_visitor';
 /* -------------------- 登录 / 注册 -------------------- */
 function setMode(m){
   mode = m; const reg = m==='register';
-  $('title').textContent = reg ? '创建账号' : '账号登录';
-  $('subtitle').textContent = reg ? '给自己起个名字，设个密码，ready' : '还没有账号？切到注册，设个名字和密码就行';
+  $('title').textContent = reg ? '🎄 创建账号' : '🎄 登录圣诞祝福日历';
+  $('subtitle').textContent = reg ? '起个名字，和好友一起写满这一年的温暖祝福 ❄️' : '还没有账号？快速注册，加入圣诞祝福派对吧 🎁';
   $('btnSubmit').textContent = reg ? '注 册' : '登 录';
   $('switchText').textContent = reg ? '已有账号？' : '没有账号？';
   $('switchLink').textContent = reg ? '去登录' : '去注册';
@@ -624,7 +649,7 @@ async function enterApp(){
   hide('auth'); hide('publicView'); show('app');
   $('whoBox').innerHTML = `你好，<b>${esc(me.nickname||me.username)}</b>
     <span style="color:var(--sub);font-size:12px">· ${esc(me.username)}</span>
-    <button class="ghost" id="copyShareBtn" style="margin-left:10px;padding:4px 10px;font-size:12px;width:auto">🔗 复制分享链接</button>`;
+    <button class="ghost" id="copyShareBtn" style="margin-left:10px;padding:4px 10px;font-size:12px;width:auto">🎁 复制分享链接</button>`;
   cur = new Date();
   await renderCalendar();
   await renderMine();
@@ -695,10 +720,10 @@ async function renderCalendar(){
     if(hasRecv){
       const names = recvList.slice(0, 3).map(f=>esc(f.ownerName)).join('、');
       const more = recvList.length > 3 ? ` 等${recvList.length}人` : '';
-      inner += `<span class="prev" style="color:var(--pink)">💝 ${names}${more}</span>`;
+      inner += `<span class="prev" style="color:var(--pri)">🎁 ${names}${more} 送了祝福</span>`;
     }
     if(!hasMine && !hasRecv){
-      inner = `<span class="prev" style="color:var(--sub)">点击写祝福</span>`;
+      inner = `<span class="prev" style="color:var(--sub)">🎄 点此写祝福</span>`;
     }
 
     html += `<div class="day ${cls}" data-date="${ds}">
@@ -733,10 +758,10 @@ async function openModal(date, publicMode){
 
   // 标题
   if(modalPublic){
-    $('modalTitle').textContent = '送祝福';
+    $('modalTitle').textContent = '🎁 送份圣诞祝福';
     $('modalSub').textContent   = `送给 ${esc(publicToken)} · ${y} 年 ${mm} 月 ${dd} 日 · 星期${wd}`;
   }else{
-    $('modalTitle').textContent = '写祝福';
+    $('modalTitle').textContent = '🎄 写下祝福';
     $('modalSub').textContent   = `${y} 年 ${mm} 月 ${dd} 日 · 星期${wd}`;
   }
 
@@ -860,7 +885,7 @@ async function renderReceived(){
     const list = await API.myReceived();
     if(!list.length){
       box.innerHTML = `<div class="empty2">还没收到祝福<br>
-        <button class="ghost" id="copyShareBtn2" style="width:auto;margin-top:10px;padding:8px 18px">🔗 点这里复制分享链接发给好友</button></div>`;
+        <button class="ghost" id="copyShareBtn2" style="width:auto;margin-top:10px;padding:8px 18px">🎁 点这里复制链接发给好友</button></div>`;
       const b = $('copyShareBtn2'); if(b) b.onclick = copyShareLink;
       return;
     }
@@ -986,7 +1011,7 @@ function renderPublicCalendar(data){
       </div>
       <div class="grid">${PUBLIC_WEEK.map(w=>`<div class="wd">${w}</div>`).join('')}</div>
       <div class="grid" id="pubCalGrid">${gridHtml}</div>
-      <div class="legend"><span>🩷 有祝福</span><span>🟡 今天</span><span>点任意日期写下你的祝福</span></div>
+      <div class="legend"><span>🎁 我写的祝福</span><span>⭐ 今天</span><span>🎄 点任意日期写下祝福吧</span></div>
     </div>
 
     ${data.list && data.list.length ? `
