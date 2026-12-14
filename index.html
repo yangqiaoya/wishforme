@@ -867,14 +867,16 @@ const RealAPI = {
     if(visitorName){ qs.set('visitorName', visitorName); }
     const vk = LS.get(VISITOR_KEY, '');
     if(vk && !me && navigator.userAgent) qs.set('visitorKey', vk + '|' + navigator.userAgent.slice(0,64));
-    const url = API_BASE + '/public/' + encodeURIComponent(token) + (qs.toString() ? '?'+qs.toString() : '');
+    const safeToken = String(token || '').trim().replace(/[\s\uFEFF\u200B-\u200D]/g, '');
+    const url = API_BASE + '/public/' + encodeURIComponent(safeToken) + (qs.toString() ? '?'+qs.toString() : '');
     const r = await fetch(url, { credentials:'include', headers: authHeaders() });
     const data = await safeJson(r);
     if(!data || (!data.list && !data.owner)) return null;
     return { owner: data.owner || '', username: data.username || '', list: data.list || [] };
   },
   async publicSaveWish(token, date, text, visitorName){
-    const r = await fetch(API_BASE+'/public/'+encodeURIComponent(token), { method:'POST', credentials:'include',
+    const safeToken = String(token || '').trim().replace(/[\s\uFEFF\u200B-\u200D]/g, '');
+    const r = await fetch(API_BASE+'/public/'+encodeURIComponent(safeToken), { method:'POST', credentials:'include',
       headers: withHeaders(), body: JSON.stringify({ date, text, visitorName }) });
     return safeJson(r);
   },
@@ -1591,7 +1593,7 @@ async function renderPublic(){
   Snow.init();
   ensureLangBtn('langBarAuth', 'btnLangAuth');
 
-  const p = new URLSearchParams(location.search).get('w');
+  const p = (new URLSearchParams(location.search).get('w') || '').replace(/[\s\uFEFF\u200B-\u200D\u0000-\u001F]/g, '').trim();
   if(p){ publicToken = p; isPublicMode = true; await renderPublic(); return; }
 
   const tk = localStorage.getItem(TOKEN_KEY);

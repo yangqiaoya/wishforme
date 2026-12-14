@@ -246,7 +246,8 @@ async function handle(context) {
 
   /* ---- 主人信息（免登录） ---- */
   if (p.startsWith('/user/')) {
-    const code = decodeURIComponent(p.split('/')[2] || '');
+    const code = (p.split('/')[2] || '').trim();
+    if (!code) return err(400, '链接无效');
     const DB = requireDB(env);
     const u = await DB.prepare('select id,nickname,username from users where invite_code=? or username=?')
       .bind(code.toUpperCase(), code).first();
@@ -258,7 +259,8 @@ async function handle(context) {
   /* ---- 公开页（免登录，好友写给主人）
      ✅ 已彻底移除 visitor_key，完全兼容现有 wishes 表结构，无需任何 alter table ---- */
   if (p.startsWith('/public/')) {
-    const code = decodeURIComponent(p.split('/')[2] || '');
+    const code = (p.split('/')[2] || '').trim();
+    if (!code) return err(400, '链接无效');
     const DB = requireDB(env);
     const u = await DB.prepare('select id,nickname,username from users where invite_code=? or username=?')
       .bind(code.toUpperCase(), code).first();
