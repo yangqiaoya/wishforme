@@ -24,6 +24,7 @@
   input,textarea{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--line);
         background:#11151b;color:var(--txt);font-size:15px;outline:none;font-family:inherit}
   input:focus,textarea:focus{border-color:var(--pri)}
+  input.invalid{border-color:var(--red);background:rgba(239,68,68,.08)}
   textarea{resize:vertical;min-height:90px;line-height:1.6}
   button{width:100%;margin-top:18px;padding:11px;border:none;border-radius:9px;
          background:var(--pri);color:#fff;font-size:15px;cursor:pointer}
@@ -528,8 +529,57 @@ function setMode(m){
   if(reg){ show('nickLabel'); show('nickname'); show('confirmLabel'); show('confirm'); }
   else   { hide('nickLabel'); hide('nickname'); hide('confirmLabel'); hide('confirm'); }
   setMsg('');
+  validateForm();
 }
 $('switchLink').onclick = () => setMode(mode==='login' ? 'register' : 'login');
+
+function validateForm(){
+  const username = $('username').value.trim();
+  const password = $('password').value;
+  const confirm  = $('confirm').value;
+  const reg = mode === 'register';
+
+  let ok = true;
+  let errMsg = '';
+
+  // 账号
+  if(!username){
+    $('username').classList.remove('invalid');
+  }else if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)){
+    $('username').classList.add('invalid');
+    ok = false; errMsg = '账号需 3–20 位字母/数字/下划线';
+  }else{
+    $('username').classList.remove('invalid');
+  }
+
+  // 密码
+  if(!password){
+    $('password').classList.remove('invalid');
+  }else if(password.length < 6){
+    $('password').classList.add('invalid');
+    ok = false; errMsg = errMsg || '密码至少 6 位';
+  }else{
+    $('password').classList.remove('invalid');
+  }
+
+  // 注册模式下的确认密码
+  if(reg){
+    if(!confirm){
+      $('confirm').classList.remove('invalid');
+    }else if(confirm !== password){
+      $('confirm').classList.add('invalid');
+      ok = false; errMsg = errMsg || '两次密码不一致';
+    }else{
+      $('confirm').classList.remove('invalid');
+    }
+  }
+
+  $('btnSubmit').disabled = !ok;
+  setMsg(errMsg, errMsg ? 'err' : '');
+}
+$('username').addEventListener('input', validateForm);
+$('password').addEventListener('input', validateForm);
+$('confirm').addEventListener('input', validateForm);
 setMode('login');
 
 $('btnSubmit').onclick = async () => {
@@ -1014,6 +1064,7 @@ async function renderPublic(){
       $('username').value = saved.username;
       $('password').value = saved.password;
       $('remember').checked = true;
+      validateForm();
     }
   }catch(e){}
 })();
