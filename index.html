@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🎄 圣诞祝福日历</title>
+<title>🎄 圣诞祝福日历 / Christmas Wish Calendar</title>
 <style>
   :root{
     --bg:#0d1f16; --card:#143024; --line:#1e4a37;
@@ -23,9 +23,14 @@
        background-attachment: fixed;
   }
   .wrap{max-width:1100px;margin:0 auto}
+  .langbar{display:flex;justify-content:flex-end;margin-bottom:8px}
+  .langbtn{padding:5px 12px;border-radius:8px;border:1px solid var(--gold);
+           background:transparent;color:var(--gold);font-size:12px;cursor:pointer;
+           width:auto;margin:0;box-shadow:none;transition:.15s}
+  .langbtn:hover{background:rgba(245,196,81,.12)}
 
   /* ===== 登录 / 注册 ===== */
-  .authbox{max-width:400px;margin:8vh auto;background:var(--card);
+  .authbox{max-width:400px;margin:2vh auto;background:var(--card);
         border:1px solid var(--line);border-radius:14px;padding:28px;
         border-top:4px solid var(--pri);
         box-shadow:0 0 40px rgba(196,30,58,.15)}
@@ -67,7 +72,8 @@
        border-top:3px solid var(--pri)}
   .top .who{font-size:14px}
   .top .who b{color:var(--gold)}
-  .tabs{display:flex;gap:6px}
+  .top-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
   .tab{padding:7px 14px;border-radius:8px;font-size:14px;cursor:pointer;
        border:1px solid var(--line);color:var(--sub);background:transparent;transition:.15s}
   .tab:hover{color:var(--gold);border-color:var(--gold)}
@@ -75,9 +81,9 @@
 
   /* ===== 日历 ===== */
   .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
-  .calhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
+  .calhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap}
   .calhead h2{font-size:18px;color:var(--gold)}
-  .nav{display:flex;gap:6px;align-items:center}
+  .nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .nav button{width:auto;margin:0;padding:6px 12px;font-size:13px}
   .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
   .wd{text-align:center;font-size:11px;color:var(--sub);padding:4px 0}
@@ -124,49 +130,47 @@
        background:rgba(245,196,81,.04)}
 
   /* ===== 公开页（好友翻看） ===== */
-  #publicView{display:none;max-width:640px;margin:4vh auto}
-  .wish{border:1px solid var(--line);border-left:3px solid var(--pri);
-        border-radius:10px;padding:14px;margin-bottom:10px;background:var(--card)}
-  .wish .d{font-size:12px;color:var(--gold);margin-bottom:5px}
-  .wish .t{font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+  #publicView{display:none;max-width:640px;margin:0 auto}
   .foot{color:var(--sub);font-size:12px;text-align:center;margin-top:24px;line-height:1.8}
 </style>
 </head>
 <body>
 <div class="wrap">
 
+  <!-- 语言切换（登录页 / 公开页用） -->
+  <div class="langbar" id="langBarAuth">
+    <button class="langbtn" id="btnLangAuth">🌐 中文 / EN</button>
+  </div>
+
   <!-- ============ 登录 / 注册 ============ -->
   <div class="authbox" id="auth">
-    <h1 id="title">🎄 圣诞祝福日历</h1>
-    <div class="tip" id="subtitle">登录或注册，和好友一起写下今年最温暖的圣诞祝福</div>
+    <h1 id="title"></h1>
+    <div class="tip" id="subtitle"></div>
 
-    <label>账号</label>
-    <input id="username" autocomplete="username" placeholder="字母/数字/下划线，3–20 位">
+    <label data-i18n="lbl.username"></label>
+    <input id="username" autocomplete="username" data-i18n-ph="ph.username">
 
-    <label id="nickLabel">昵称（选填）</label>
-    <input id="nickname" placeholder="别人看到的名字，不填就用账号">
+    <label id="nickLabel" data-i18n="lbl.nickname"></label>
+    <input id="nickname" data-i18n-ph="ph.nickname">
 
-    <label>密码</label>
-    <input id="password" type="password" autocomplete="current-password" placeholder="至少 6 位">
+    <label data-i18n="lbl.password"></label>
+    <input id="password" type="password" autocomplete="current-password" data-i18n-ph="ph.password">
 
-    <label id="confirmLabel">确认密码</label>
-    <input id="confirm" type="password" autocomplete="new-password" placeholder="再输一次密码">
+    <label id="confirmLabel" data-i18n="lbl.confirm"></label>
+    <input id="confirm" type="password" autocomplete="new-password" data-i18n-ph="ph.confirm">
 
-    <label id="inviteLabel">邀请码（选填）</label>
-    <input id="inviteCode" placeholder="填好友的邀请码，注册后自动成为好友">
+    <label id="inviteLabel" data-i18n="lbl.invite"></label>
+    <input id="inviteCode" data-i18n-ph="ph.invite">
 
     <div class="remember-row">
-      <label class="remember"><input type="checkbox" id="remember"> 记住密码</label>
+      <label class="remember"><input type="checkbox" id="remember"> <span data-i18n="lbl.remember"></span></label>
     </div>
 
-    <button id="btnSubmit">登 录</button>
+    <button id="btnSubmit"></button>
     <div class="msg" id="msg"></div>
-    <div class="switch"><span id="switchText">没有账号？</span><a id="switchLink">去注册</a></div>
+    <div class="switch"><span id="switchText"></span><a id="switchLink"></a></div>
 
-    <div class="demo">
-      ❄️ 数据存在云端，换设备、清缓存都不会丢。<br>
-      🎁 注册后进入圣诞日历，写下祝福并生成分享链接发给好友，大家一起写满 365 天。
-    </div>
+    <div class="demo" data-i18n-html="auth.demo"></div>
   </div>
 
   <!-- ============ 公开分享页（好友打开） ============ -->
@@ -174,15 +178,20 @@
 
   <!-- ============ 主应用 ============ -->
   <div id="app" style="display:none">
+    <div class="langbar" id="langBarApp" style="margin:0 0 8px">
+      <button class="langbtn" id="btnLangApp">🌐 中文 / EN</button>
+    </div>
     <div class="top">
       <div class="who" id="whoBox"></div>
       <div class="tabs">
-        <div class="tab on" data-tab="cal">🎄 圣诞日历</div>
-        <div class="tab" data-tab="mine">✍️ 我写的祝福</div>
-        <div class="tab" data-tab="received">🎁 收到的祝福</div>
-        <div class="tab" data-tab="friends">❄️ 好友</div>
+        <div class="tab on" data-tab="cal" data-i18n="tab.cal"></div>
+        <div class="tab" data-tab="mine" data-i18n="tab.mine"></div>
+        <div class="tab" data-tab="received" data-i18n="tab.recv"></div>
+        <div class="tab" data-tab="friends" data-i18n="tab.friends"></div>
       </div>
-      <button class="ghost" id="btnLogout" style="width:auto;margin:0;padding:7px 14px;font-size:13px">🎅 退出</button>
+      <div class="top-actions">
+        <button class="ghost" id="btnLogout" style="width:auto;margin:0;padding:7px 14px;font-size:13px" data-i18n="btn.logout"></button>
+      </div>
     </div>
 
     <!-- 日历 -->
@@ -190,33 +199,33 @@
       <div class="calhead">
         <h2 id="monthLabel"></h2>
         <div class="nav">
-          <button class="ghost" id="prevY">« 上一年</button>
+          <button class="ghost" id="prevY" data-i18n="nav.prevY"></button>
           <button class="ghost" id="prevM">‹</button>
-          <button class="ghost" id="todayBtn">今天</button>
+          <button class="ghost" id="todayBtn" data-i18n="nav.today"></button>
           <button class="ghost" id="nextM">›</button>
-          <button class="ghost" id="nextY">下一年 »</button>
+          <button class="ghost" id="nextY" data-i18n="nav.nextY"></button>
         </div>
       </div>
       <div class="grid" id="wdRow"></div>
       <div class="grid" id="calGrid"></div>
       <div class="cal-tip" id="calTip"></div>
       <div class="legend">
-        <span>🎁 收到祝福</span><span>✍️ 我写的</span><span>⭐ 今天</span><span>点任意日期写下祝福</span>
+        <span data-i18n="legend.recv"></span><span data-i18n="legend.mine"></span><span data-i18n="legend.today"></span><span data-i18n="legend.tip"></span>
       </div>
     </div>
 
     <!-- 我的祝福 -->
     <div class="panel" id="tab-mine" style="display:none">
-      <h2 style="font-size:17px;margin-bottom:14px">我写过的祝福</h2>
+      <h2 style="font-size:17px;margin-bottom:14px" data-i18n="title.mine"></h2>
       <div class="list2" id="mineList"></div>
     </div>
 
     <!-- 收到的祝福 -->
     <div class="panel" id="tab-received" style="display:none">
       <div class="calhead" style="margin-bottom:14px">
-        <h2 style="font-size:17px">🎁 好友 / 访客写给你的祝福</h2>
+        <h2 style="font-size:17px" data-i18n="title.recv"></h2>
         <div class="nav">
-          <button class="ghost" id="copyShareBtnPanel" style="width:auto">🎁 复制分享链接</button>
+          <button class="ghost" id="copyShareBtnPanel" style="width:auto" data-i18n="btn.copyShare"></button>
         </div>
       </div>
       <div class="list2" id="receivedList"></div>
@@ -226,10 +235,10 @@
     <div class="panel" id="tab-friends" style="display:none">
       <div id="inviteBox" style="margin-bottom:12px"></div>
       <div class="search" style="display:flex;gap:8px;margin-bottom:12px">
-        <input id="kw" placeholder="搜索账号 / 昵称，找已注册的用户">
-        <button id="btnSearch" style="width:auto;margin:0;padding:0 16px;white-space:nowrap">搜索</button>
+        <input id="kw" data-i18n-ph="ph.search">
+        <button id="btnSearch" style="width:auto;margin:0;padding:0 16px;white-space:nowrap" data-i18n="btn.search"></button>
       </div>
-      <h3 style="font-size:12px;color:var(--sub);margin:8px 0">我的好友</h3>
+      <h3 style="font-size:12px;color:var(--sub);margin:8px 0" data-i18n="title.friendlist"></h3>
       <div id="friendList"></div>
       <div id="searchResult" style="margin-top:14px"></div>
     </div>
@@ -240,16 +249,16 @@
 <div class="mask" id="mask">
   <div class="modal">
     <span class="close" id="closeModal">×</span>
-    <h3 id="modalTitle">🎄 写下祝福</h3>
+    <h3 id="modalTitle"></h3>
     <div class="sub" id="modalSub"></div>
     <div id="visitorNameBox" style="display:none;margin-bottom:8px">
-      <label style="margin:0 0 4px;font-size:12px;color:var(--sub)">你的昵称</label>
-      <input id="visitorName" placeholder="留个名字，让 TA 知道是谁送的">
+      <label style="margin:0 0 4px;font-size:12px;color:var(--sub)" data-i18n="lbl.visitorName"></label>
+      <input id="visitorName" data-i18n-ph="ph.visitorName">
     </div>
-    <textarea id="wishText" placeholder="写点什么吧，比如：生日快乐，愿你所愿皆成真 🎂"></textarea>
+    <textarea id="wishText" data-i18n-ph="ph.wish"></textarea>
     <div class="msg" id="wishMsg"></div>
-    <button id="btnSave">保 存</button>
-    <button class="ghost" id="btnShare" style="display:none">🔗 生成分享链接</button>
+    <button id="btnSave" data-i18n="btn.save"></button>
+    <button class="ghost" id="btnShare" style="display:none" data-i18n="btn.genlink"></button>
     <div class="linkbox" id="linkBox" style="display:none"></div>
   </div>
 </div>
@@ -260,11 +269,185 @@
    ============================================================ */
 const USE_MOCK  = false;
 const API_BASE  = (window.__API_BASE__ || location.origin + '/api').replace(/\/$/, '');
-const SHARE_BASE = location.origin + location.pathname;   // 分享链接前缀
+const SHARE_BASE = location.origin + location.pathname;
 const TOKEN_KEY = 'wd_token';
 const ME_KEY    = 'wd_me';
 const REMEMBER_KEY = 'wd_remember';
 const VISITOR_KEY = 'wd_visitor';
+const LANG_KEY  = 'wd_lang';
+
+/* ============================================================
+   i18n 语言包
+   ============================================================ */
+const I18N = {
+  zh: {
+    'html.lang':'zh-CN',
+    'app.title':'🎄 圣诞祝福日历',
+    'app.subtitle.login':'登录或注册，和好友一起写下今年最温暖的圣诞祝福',
+    'app.subtitle.register':'起个名字，和好友一起写满这一年的温暖祝福 ❄️',
+    'btn.login':'登 录','btn.register':'注 册','btn.logout':'🎅 退出',
+    'btn.search':'搜索','btn.save':'保 存','btn.genlink':'🔗 生成分享链接',
+    'btn.copyShare':'🎁 复制分享链接',
+    'lbl.username':'账号','lbl.nickname':'昵称（选填）','lbl.password':'密码',
+    'lbl.confirm':'确认密码','lbl.invite':'邀请码（选填）','lbl.remember':'记住密码',
+    'lbl.visitorName':'你的昵称',
+    'ph.username':'字母/数字/下划线，3–20 位','ph.nickname':'别人看到的名字，不填就用账号',
+    'ph.password':'至少 6 位','ph.confirm':'再输一次密码',
+    'ph.invite':'填好友的邀请码，注册后自动成为好友',
+    'ph.visitorName':'留个名字，让 TA 知道是谁送的',
+    'ph.wish':'写点什么吧，比如：生日快乐，愿你所愿皆成真 🎂',
+    'ph.search':'搜索账号 / 昵称，找已注册的用户',
+    'switch.toRegister.pre':'没有账号？','switch.toRegister.link':'去注册',
+    'switch.toLogin.pre':'已有账号？','switch.toLogin.link':'去登录',
+    'tab.cal':'🎄 圣诞日历','tab.mine':'✍️ 我写的祝福','tab.recv':'🎁 收到的祝福','tab.friends':'❄️ 好友',
+    'nav.prevY':'« 上一年','nav.nextY':'下一年 »','nav.today':'今天',
+    'legend.recv':'🎁 收到祝福','legend.mine':'✍️ 我写的','legend.today':'⭐ 今天','legend.tip':'点任意日期写下祝福',
+    'title.mine':'我写过的祝福','title.recv':'🎁 好友 / 访客写给你的祝福','title.friendlist':'我的好友',
+    'month.fmt':'{y} 年 {m} 月','week':['日','一','二','三','四','五','六'],
+    'day.placeholder':'🎄 点此写祝福','day.sentBy':'🎁 {names}{more} 送了祝福','day.etc':' 等{n}人',
+    'modal.my.title':'🎄 写下祝福','modal.pub.title':'🎁 送份圣诞祝福',
+    'modal.my.sub':'{y} 年 {m} 月 {d} 日 · 星期{w}','modal.pub.sub':'送给 {who} · {y} 年 {m} 月 {d} 日 · 星期{w}',
+    'msg.needText':'写点什么再保存吧','msg.needDate':'请先选择一个日期','msg.needVisitor':'填个昵称吧',
+    'msg.saved':'已保存','msg.sent':'祝福已送达 ✨','msg.fail':'保存失败','msg.neterr':'网络异常，请重试',
+    'empty.mine':'还没写过祝福<br>去「祝福日历」点一个日期试试',
+    'empty.recv':'还没收到祝福',
+    'empty.recv.btn':'🎁 点这里复制链接发给好友',
+    'empty.friends':'还没有好友<br><span style="opacity:.7">去上面搜索账号或昵称，或把邀请码发给好友</span>',
+    'empty.search.input':'输入账号或昵称再搜索','empty.search.doing':'搜索中…','empty.search.none':'没找到，换个关键词',
+    'loading':'加载中…','load.fail':'加载失败：','cal.fail':'日历加载失败：',
+    'btn.del':'删除','btn.share':'分享','btn.viewWish':'看 TA 的祝福','btn.addFriend':'加好友','btn.adding':'添加中…','badge.friend':'已是好友',
+    'confirm.del':'删掉这条祝福？',
+    'inviteBox':'🔑 你的邀请码：<b style="color:var(--gold)">{code}</b><br>好友注册时填上，你们会自动成为好友。',
+    'who.prefix':'你好，',
+    'alert.share.link':'已复制你的分享链接：\n\n{url}\n\n发给好友，TA 可以在任何日期给你写祝福！',
+    'alert.share.prompt':'复制下面的链接发给好友：',
+    'alert.share.single':'已复制分享链接：\n{url}',
+    'alert.view.prompt':'链接已复制，打开即可翻看 TA 的祝福：\n{url}',
+    'linkbox.share':'分享链接（发给好友，好友打开可以给你写祝福）：',
+    'share.copied':'链接已复制：\n{url}\n\n发给好友，打开就能翻看你的祝福（不能改）',
+    'auth.demo':'❄️ 数据存在云端，换设备、清缓存都不会丢。<br>🎁 注册后进入圣诞日历，写下祝福并生成分享链接发给好友，大家一起写满 365 天。',
+    'pub.owner':'{name} 的祝福日历','pub.tip':'点任意日期，写下你想送给 TA 的祝福',
+    'pub.visitor.hi':'👋 你好，<b style="color:var(--gold)">{name}</b>（<a style="color:var(--pri);cursor:pointer" onclick="clearVisitor()">清除昵称</a>）',
+    'pub.visitor.hint':'登录用户会自动用账号身份写，否则请在写祝福时填个昵称',
+    'pub.visitor.login':'已登录，将用你的账号身份写祝福',
+    'pub.list.title':'📨 {name} 收到的祝福（{n} 条）',
+    'pub.foot':'想拥有自己的祝福日历？<a href="{url}" style="color:var(--pri)">注册 / 登录</a><br>© 2026 · 用 ❤ 手搓的祝福日历',
+    'anon':'匿名','invalid.link':'链接无效或已失效','back.home':'← 回到首页',
+    'wish.date':'📅 {date}','wish.date.from':'📅 {date} · ',
+    'errMap':{
+      '账号需 3–20 位字母/数字/下划线':'Username must be 3–20 letters, digits or underscores',
+      '密码至少 6 位':'Password must be at least 6 characters',
+      '两次密码不一致':'Passwords do not match',
+      '账号已存在':'Username already taken',
+      '账号或密码不对':'Invalid username or password',
+      '建号失败，请重试':'Failed to create account, please retry',
+      '邀请码无效':'Invalid invite code',
+      '请填写你的昵称':'Please enter your nickname',
+      '未登录':'Not signed in','链接无效':'Invalid link','收件人不存在':'Recipient not found',
+      '用户不存在':'User not found','不能加自己':'You cannot add yourself',
+      '参数不对':'Invalid parameters','日期参数不对':'Invalid date',
+      '写点什么再发送吧':'Write something before sending',
+      '请选择一个日期':'Please pick a date'
+    }
+  },
+  en: {
+    'html.lang':'en',
+    'app.title':'🎄 Christmas Wish Calendar',
+    'app.subtitle.login':'Sign in to write warm wishes with your friends',
+    'app.subtitle.register':'Pick a name and fill the year with warm wishes ❄️',
+    'btn.login':'LOG IN','btn.register':'SIGN UP','btn.logout':'🎅 Log out',
+    'btn.search':'Search','btn.save':'SAVE','btn.genlink':'🔗 Copy share link',
+    'btn.copyShare':'🎁 Copy share link',
+    'lbl.username':'Username','lbl.nickname':'Nickname (optional)','lbl.password':'Password',
+    'lbl.confirm':'Confirm password','lbl.invite':'Invite code (optional)','lbl.remember':'Remember me',
+    'lbl.visitorName':'Your nickname',
+    'ph.username':'Letters / digits / underscore, 3–20 chars','ph.nickname':'Shown to others, defaults to username',
+    'ph.password':'At least 6 characters','ph.confirm':'Type the password again',
+    'ph.invite':'Enter a friend\'s invite code to auto-add them',
+    'ph.visitorName':'Leave a name so they know it\'s from you',
+    'ph.wish':'Write something, e.g. Merry Christmas! 🎂',
+    'ph.search':'Search username / nickname',
+    'switch.toRegister.pre':'No account yet? ','switch.toRegister.link':'Sign up',
+    'switch.toLogin.pre':'Already have one? ','switch.toLogin.link':'Log in',
+    'tab.cal':'🎄 Calendar','tab.mine':'✍️ My Wishes','tab.recv':'🎁 Received','tab.friends':'❄️ Friends',
+    'nav.prevY':'« Prev year','nav.nextY':'Next year »','nav.today':'Today',
+    'legend.recv':'🎁 Received','legend.mine':'✍️ Mine','legend.today':'⭐ Today','legend.tip':'Tap any date to write',
+    'title.mine':'Wishes I wrote','title.recv':'🎁 Wishes written to you','title.friendlist':'My friends',
+    'month.fmt':'{M} {y}','week':['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+    'day.placeholder':'🎄 Tap to write','day.sentBy':'🎁 {names}{more} sent wishes','day.etc':' +{n}',
+    'modal.my.title':'🎄 Write a wish','modal.pub.title':'🎁 Send a wish',
+    'modal.my.sub':'{W} {M} {d}, {y}','modal.pub.sub':'To {who} · {W} {M} {d}, {y}',
+    'msg.needText':'Write something before saving','msg.needDate':'Please pick a date first','msg.needVisitor':'Please enter your nickname',
+    'msg.saved':'Saved','msg.sent':'Wish delivered ✨','msg.fail':'Save failed','msg.neterr':'Network error, please retry',
+    'empty.mine':'No wishes yet<br>Tap a date on the calendar to start',
+    'empty.recv':'No wishes received yet',
+    'empty.recv.btn':'🎁 Copy my share link',
+    'empty.friends':'No friends yet<br><span style="opacity:.7">Search a username above, or share your invite code</span>',
+    'empty.search.input':'Type a username or nickname to search','empty.search.doing':'Searching…','empty.search.none':'No match, try another keyword',
+    'loading':'Loading…','load.fail':'Load failed: ','cal.fail':'Calendar load failed: ',
+    'btn.del':'Delete','btn.share':'Share','btn.viewWish':'View wishes','btn.addFriend':'Add friend','btn.adding':'Adding…','badge.friend':'Already friends',
+    'confirm.del':'Delete this wish?',
+    'inviteBox':'🔑 Your invite code: <b style="color:var(--gold)">{code}</b><br>Friends who enter it when signing up become your friends automatically.',
+    'who.prefix':'Hi, ',
+    'alert.share.link':'Your share link has been copied:\n\n{url}\n\nSend it to friends so they can write wishes on any date!',
+    'alert.share.prompt':'Copy the link below to share:',
+    'alert.share.single':'Share link copied:\n{url}',
+    'alert.view.prompt':'Link copied. Open it to view their wishes:\n{url}',
+    'linkbox.share':'Share link (send to friends so they can write wishes to you):',
+    'share.copied':'Link copied:\n{url}\n\nSend it to friends — they can view but not edit.',
+    'auth.demo':'❄️ Stored in the cloud — never lost on device change or cache clear.<br>🎁 Sign up, write wishes, share your link, and fill 365 days together.',
+    'pub.owner':'{name}\'s Wish Calendar','pub.tip':'Tap any date to write a wish for them',
+    'pub.visitor.hi':'👋 Hi, <b style="color:var(--gold)">{name}</b> (<a style="color:var(--pri);cursor:pointer" onclick="clearVisitor()">clear name</a>)',
+    'pub.visitor.hint':'Signed-in users post as their account; otherwise enter a nickname when writing.',
+    'pub.visitor.login':'You are signed in — wishes will be posted as your account.',
+    'pub.list.title':'📨 Wishes received by {name} ({n})',
+    'pub.foot':'Want your own calendar? <a href="{url}" style="color:var(--pri)">Sign up / Log in</a><br>© 2026 · Handmade with ❤',
+    'anon':'Anonymous','invalid.link':'Invalid or expired link','back.home':'← Back to home',
+    'wish.date':'📅 {date}','wish.date.from':'📅 {date} · ',
+    'errMap':{}
+  }
+};
+
+function detectLang(){
+  const saved = localStorage.getItem(LANG_KEY);
+  if (saved === 'zh' || saved === 'en') return saved;
+  return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+}
+let LANG = detectLang();
+const MONTHS_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTHS_EN_S = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const t = (k) => (I18N[LANG] && I18N[LANG][k] !== undefined) ? I18N[LANG][k] : (I18N.zh[k] !== undefined ? I18N.zh[k] : k);
+const tf = (k, vars) => { let s = t(k); Object.keys(vars||{}).forEach(v => { s = s.split('{'+v+'}').join(vars[v]); }); return s; };
+const trErr = (msg) => {
+  if (!msg) return msg;
+  if (LANG === 'zh') return msg;
+  const map = (I18N.en.errMap) || {};
+  return map[msg] || msg;
+};
+const WEEK = () => t('week');
+const monthLabel = (y, m0) => LANG === 'zh'
+  ? tf('month.fmt', { y, m: m0 + 1 })
+  : tf('month.fmt', { y, M: MONTHS_EN[m0], m: MONTHS_EN_S[m0] });
+
+function applyI18n(){
+  document.documentElement.lang = t('html.lang');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  // ✅ 只重渲染当前激活的 tab，不再用 tab.click() 触发（避免并发重入 → 加载失败）
+  if ($('app') && $('app').style.display !== 'none') {
+    renderWhoBox();
+    const act = document.querySelector('.tab.on');
+    const k = act && act.dataset.tab;
+    if (k === 'cal' || !k) renderCalendar();
+    else if (k === 'mine') renderMine();
+    else if (k === 'received') renderReceived();
+    else if (k === 'friends') renderFriends();
+  }
+  if ($('publicView') && $('publicView').style.display !== 'none' && publicToken) {
+    renderPublic();
+  }
+}
 
 /* ============================================================
    通用工具
@@ -274,25 +457,15 @@ async function safeJson(r){
   let data = {};
   try { data = text ? JSON.parse(text) : {}; }
   catch (e) { data = { _raw: String(text).slice(0, 200) }; }
-
   if (!r.ok) {
     const htmlTip = (data._raw && /<!doctype|<html/i.test(data._raw))
-      ? '接口返回了网页而不是 JSON（/api 路由可能不存在）' : '';
-    const msg = (data && (data.error || data.message || data.msg))
-             || htmlTip
-             || ('请求失败 HTTP ' + r.status);
-    const err = new Error(msg);
-    err.status = r.status;
-    err.data = data;
-    throw err;
+      ? (LANG==='zh' ? '接口返回了网页而不是 JSON（/api 路由可能不存在）' : 'API returned HTML instead of JSON (is /api routed?)') : '';
+    const msg = (data && (data.error || data.message || data.msg)) || htmlTip || ('HTTP ' + r.status);
+    const e = new Error(msg); e.status = r.status; e.data = data; throw e;
   }
   return data;
 }
-function pickErr(data, fallback){
-  if (data && typeof data === 'object') return data.error || data.message || data.msg || fallback;
-  return fallback;
-}
-// ✅ 后端 token 形如 `<sig>.<uid>`，整个就是凭证，前端无需解析，原样回传即可
+function pickErr(data, fallback){ if (data && typeof data === 'object') return data.error || data.message || data.msg || fallback; return fallback; }
 function pickToken(data){
   if (!data || typeof data !== 'object') return null;
   if (typeof data.token === 'string') return data.token;
@@ -300,16 +473,11 @@ function pickToken(data){
   if (data.user && typeof data.user.token === 'string') return data.user.token;
   return null;
 }
-// ✅ 对齐后端返回：{ ok, token, user:{ id, username, nickname, invite_code } }
 function pickUser(data, fallbackName){
   if (data && typeof data === 'object') {
     if (data.user && typeof data.user === 'object' && data.user.username) {
-      return {
-        id: data.user.id != null ? String(data.user.id) : null,
-        username: data.user.username,
-        nickname: data.user.nickname || data.user.username,
-        invite_code: data.user.invite_code || null,
-      };
+      return { id: data.user.id != null ? String(data.user.id) : null, username: data.user.username,
+               nickname: data.user.nickname || data.user.username, invite_code: data.user.invite_code || null };
     }
     if (typeof data.username === 'string') {
       return { id: data.id != null ? String(data.id) : null, username: data.username,
@@ -318,36 +486,30 @@ function pickUser(data, fallbackName){
   }
   return { id: null, username: fallbackName, nickname: fallbackName, invite_code: null };
 }
-function authHeaders(){
-  const t = localStorage.getItem(TOKEN_KEY);
-  return t ? { 'Authorization': 'Bearer ' + t } : {};
-}
-function withHeaders(extra){
-  return Object.assign({ 'Content-Type': 'application/json' }, authHeaders(), extra || {});
-}
+function authHeaders(){ const tk = localStorage.getItem(TOKEN_KEY); return tk ? { 'Authorization': 'Bearer ' + tk } : {}; }
+function withHeaders(extra){ return Object.assign({ 'Content-Type': 'application/json' }, authHeaders(), extra || {}); }
 
-/* -------------------- 本地存储小工具 -------------------- */
 const LS = {
   get(k, d){ try{ const v = localStorage.getItem('wd_'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ localStorage.setItem('wd_'+k, JSON.stringify(v)); }
 };
 
 /* ============================================================
-   真接口层（严格对齐后端 /api/[[path]].js）
+   真接口层
    ============================================================ */
 const RealAPI = {
   async register(username, password, nickname, inviteCode){
     const r = await fetch(API_BASE+'/register', { method:'POST', credentials:'include',
       headers: withHeaders(), body: JSON.stringify({ username, password, nickname, inviteCode }) });
     const data = await safeJson(r);
-    if(!data.user && !data.token && !data.ok) throw new Error(pickErr(data, '注册失败'));
+    if(!data.user && !data.token && !data.ok) throw new Error(pickErr(data, LANG==='zh'?'注册失败':'Sign-up failed'));
     return data;
   },
   async login(username, password){
     const r = await fetch(API_BASE+'/login', { method:'POST', credentials:'include',
       headers: withHeaders(), body: JSON.stringify({ username, password }) });
     const data = await safeJson(r);
-    if(!data.user && !data.token) throw new Error(pickErr(data, '登录失败'));
+    if(!data.user && !data.token) throw new Error(pickErr(data, LANG==='zh'?'登录失败':'Login failed'));
     return data;
   },
   async myWishes(){
@@ -355,7 +517,6 @@ const RealAPI = {
     const data = await safeJson(r);
     return Array.isArray(data) ? data : (data.list || data.wishes || []);
   },
-  // ✅ 后端 POST /wishes 支持 toId / type；写给自己时可不传 toId
   async saveWish(date, text, toId, type){
     const payload = { date, text };
     if(toId) payload.toId = toId;
@@ -369,29 +530,24 @@ const RealAPI = {
       { method:'DELETE', credentials:'include', headers: authHeaders() });
     return safeJson(r);
   },
-  // ✅ 后端 /calendar 期望 month 为 1-12，直接传 month+1
   async calendar(year, month1){
     const r = await fetch(API_BASE+'/calendar?year='+year+'&month='+month1,
       { credentials:'include', headers: authHeaders() });
     const data = await safeJson(r);
-    return {
-      mine: (data && data.mine) || {},
-      friends: (data && data.friends) || [],
-      received: (data && data.received) || {},
-    };
+    return { mine: (data && data.mine) || {}, friends: (data && data.friends) || [], received: (data && data.received) || {} };
   },
-  // ✅ 公开页：后端返回 { owner, username, list }；month 用 1-12
   async publicWishes(token, year, month1, visitorName){
     const qs = new URLSearchParams();
     if(year && month1){ qs.set('year', year); qs.set('month', month1); }
     if(visitorName){ qs.set('visitorName', visitorName); }
+    const vk = LS.get(VISITOR_KEY, '');
+    if(vk && !me) qs.set('visitorKey', vk + '|' + navigator.userAgent.slice(0,64));
     const url = API_BASE + '/public/' + encodeURIComponent(token) + (qs.toString() ? '?'+qs.toString() : '');
     const r = await fetch(url, { credentials:'include', headers: authHeaders() });
     const data = await safeJson(r);
     if(!data || (!data.list && !data.owner)) return null;
     return { owner: data.owner || '', username: data.username || '', list: data.list || [] };
   },
-  // ✅ 公开页写祝福：后端 POST /public/:code 参数 { date, text, visitorName }
   async publicSaveWish(token, date, text, visitorName){
     const r = await fetch(API_BASE+'/public/'+encodeURIComponent(token), { method:'POST', credentials:'include',
       headers: withHeaders(), body: JSON.stringify({ date, text, visitorName }) });
@@ -408,8 +564,7 @@ const RealAPI = {
     return Array.isArray(data) ? data : (data.list || []);
   },
   async search(kw){
-    const r = await fetch(API_BASE+'/users/search?kw='+encodeURIComponent(kw),
-      { credentials:'include', headers: authHeaders() });
+    const r = await fetch(API_BASE+'/users/search?kw='+encodeURIComponent(kw), { credentials:'include', headers: authHeaders() });
     const data = await safeJson(r);
     return Array.isArray(data) ? data : (data.list || []);
   },
@@ -419,30 +574,41 @@ const RealAPI = {
     return safeJson(r);
   }
 };
-
 const API = RealAPI;
 
 /* -------------------- 工具 -------------------- */
 const $  = id => document.getElementById(id);
 const show = (id,d='block') => { const el=$(id); if(el) el.style.display = d; };
 const hide = id => { const el=$(id); if(el) el.style.display = 'none'; };
-const setMsg = (t,cls='') => { $('msg').textContent=t; $('msg').className='msg '+cls; };
+const setMsg = (t2,cls='') => { $('msg').textContent=t2; $('msg').className='msg '+cls; };
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad = n => String(n).padStart(2,'0');
 const key = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const WEEK = ['日','一','二','三','四','五','六'];
 
 let me = LS.get('me', null), mode = 'login', cur = new Date(), editingDate = null;
 let publicToken = null, publicCur = new Date(), isPublicMode = false;
 
+/* -------------------- 语言切换按钮 -------------------- */
+function bindLangButtons(){
+  const a = $('btnLangAuth'), b = $('btnLangApp');
+  if(a) a.onclick = switchLang;
+  if(b) b.onclick = switchLang;
+}
+function switchLang(){
+  LANG = (LANG === 'zh') ? 'en' : 'zh';
+  localStorage.setItem(LANG_KEY, LANG);
+  applyI18n();
+  if(mode) setMode(mode);
+}
+
 /* -------------------- 登录 / 注册 -------------------- */
 function setMode(m){
   mode = m; const reg = m==='register';
-  $('title').textContent = reg ? '🎄 创建账号' : '🎄 登录圣诞祝福日历';
-  $('subtitle').textContent = reg ? '起个名字，和好友一起写满这一年的温暖祝福 ❄️' : '还没有账号？快速注册，加入圣诞祝福派对吧 🎁';
-  $('btnSubmit').textContent = reg ? '注 册' : '登 录';
-  $('switchText').textContent = reg ? '已有账号？' : '没有账号？';
-  $('switchLink').textContent = reg ? '去登录' : '去注册';
+  $('title').textContent = t('app.title');
+  $('subtitle').textContent = reg ? t('app.subtitle.register') : t('app.subtitle.login');
+  $('btnSubmit').textContent = reg ? t('btn.register') : t('btn.login');
+  $('switchText').textContent = reg ? t('switch.toLogin.pre') : t('switch.toRegister.pre');
+  $('switchLink').textContent = reg ? t('switch.toLogin.link') : t('switch.toRegister.link');
   $('password').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
   if(reg){ show('nickLabel'); show('nickname'); show('confirmLabel'); show('confirm'); show('inviteLabel'); show('inviteCode'); }
   else   { hide('nickLabel'); hide('nickname'); hide('confirmLabel'); hide('confirm'); hide('inviteLabel'); hide('inviteCode'); }
@@ -456,20 +622,19 @@ function validateForm(){
   const password = $('password').value;
   const confirm  = $('confirm').value;
   const reg = mode === 'register';
-
   let ok = true, errMsg = '';
 
   if(!username){ $('username').classList.remove('invalid'); }
-  else if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)){ $('username').classList.add('invalid'); ok = false; errMsg = '账号需 3–20 位字母/数字/下划线'; }
+  else if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)){ $('username').classList.add('invalid'); ok = false; errMsg = trErr('账号需 3–20 位字母/数字/下划线'); }
   else{ $('username').classList.remove('invalid'); }
 
   if(!password){ $('password').classList.remove('invalid'); }
-  else if(password.length < 6){ $('password').classList.add('invalid'); ok = false; errMsg = errMsg || '密码至少 6 位'; }
+  else if(password.length < 6){ $('password').classList.add('invalid'); ok = false; errMsg = errMsg || trErr('密码至少 6 位'); }
   else{ $('password').classList.remove('invalid'); }
 
   if(reg){
     if(!confirm){ $('confirm').classList.remove('invalid'); }
-    else if(confirm !== password){ $('confirm').classList.add('invalid'); ok = false; errMsg = errMsg || '两次密码不一致'; }
+    else if(confirm !== password){ $('confirm').classList.add('invalid'); ok = false; errMsg = errMsg || trErr('两次密码不一致'); }
     else{ $('confirm').classList.remove('invalid'); }
   }
   $('btnSubmit').disabled = !ok;
@@ -483,12 +648,12 @@ $('btnSubmit').onclick = async () => {
   const username=$('username').value.trim(), password=$('password').value;
   const nickname=$('nickname').value.trim(), confirm=$('confirm').value;
   const inviteCode=$('inviteCode').value.trim();
-  if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return setMsg('账号需 3–20 位字母/数字/下划线','err');
-  if(password.length < 6) return setMsg('密码至少 6 位','err');
+  if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return setMsg(trErr('账号需 3–20 位字母/数字/下划线'),'err');
+  if(password.length < 6) return setMsg(trErr('密码至少 6 位'),'err');
   $('btnSubmit').disabled = true;
   try{
     if(mode==='register'){
-      if(password !== confirm){ $('btnSubmit').disabled = false; return setMsg('两次密码不一致','err'); }
+      if(password !== confirm){ $('btnSubmit').disabled = false; return setMsg(trErr('两次密码不一致'),'err'); }
       const data = await API.register(username, password, nickname, inviteCode);
       const token = pickToken(data);
       if(token) localStorage.setItem(TOKEN_KEY, token);
@@ -506,7 +671,7 @@ $('btnSubmit').onclick = async () => {
     else localStorage.removeItem(REMEMBER_KEY);
     enterApp();
   }catch(e){
-    setMsg((e && e.message) ? e.message : '网络异常，请重试','err');
+    setMsg(trErr(e && e.message) || t('msg.neterr'),'err');
   }
   $('btnSubmit').disabled = false;
 };
@@ -514,19 +679,21 @@ $('password').addEventListener('keydown', e => { if(e.key==='Enter') $('btnSubmi
 $('confirm').addEventListener('keydown',  e => { if(e.key==='Enter') $('btnSubmit').click(); });
 
 /* -------------------- 进入主应用 -------------------- */
+function renderWhoBox(){
+  if(!me) return;
+  $('whoBox').innerHTML = `${t('who.prefix')}<b>${esc(me.nickname||me.username)}</b>
+    <span style="color:var(--sub);font-size:12px">· ${esc(me.username)}</span>
+    <button class="ghost" id="copyShareBtnTop" style="margin-left:10px;padding:4px 10px;font-size:12px;width:auto">🎁</button>`;
+  const topBtn = $('copyShareBtnTop'); if(topBtn) topBtn.onclick = copyShareLink;
+}
 async function enterApp(){
   hide('auth'); hide('publicView'); show('app');
-  $('whoBox').innerHTML = `你好，<b>${esc(me.nickname||me.username)}</b>
-    <span style="color:var(--sub);font-size:12px">· ${esc(me.username)}</span>
-    <button class="ghost" id="copyShareBtnTop" style="margin-left:10px;padding:4px 10px;font-size:12px;width:auto">🎁 复制分享链接</button>`;
-  const topBtn = $('copyShareBtnTop'); if(topBtn) topBtn.onclick = copyShareLink;
+  renderWhoBox();
   const panelBtn = $('copyShareBtnPanel'); if(panelBtn) panelBtn.onclick = copyShareLink;
-  // 渲染邀请码
   const ib = $('inviteBox');
   if(ib){
     if(me.invite_code){
-      ib.innerHTML = `<div class="demo">🔑 你的邀请码：<b style="color:var(--gold)">${esc(me.invite_code)}</b>
-        <br>好友注册时填上，你们会自动成为好友。</div>`;
+      ib.innerHTML = `<div class="demo">${tf('inviteBox', { code: esc(me.invite_code) })}</div>`;
     }else{ ib.innerHTML = ''; }
   }
   cur = new Date();
@@ -540,32 +707,32 @@ function shareToken(){ return (me && (me.invite_code || me.username)) || ''; }
 function copyShareLink(){
   const url = SHARE_BASE + '?w=' + encodeURIComponent(shareToken());
   if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>{
-    alert('已复制你的分享链接：\n\n' + url + '\n\n发给好友，TA 可以在任何日期给你写祝福！');
-  }).catch(()=>{ prompt('复制下面的链接发给好友：', url); });
-  else prompt('复制下面的链接发给好友：', url);
+    alert(tf('alert.share.link', { url }));
+  }).catch(()=>{ prompt(t('alert.share.prompt'), url); });
+  else prompt(t('alert.share.prompt'), url);
 }
 
 /* -------------------- Tab 切换 -------------------- */
-document.querySelectorAll('.tab').forEach(t => t.onclick = async () => {
+document.querySelectorAll('.tab').forEach(tb => tb.onclick = async () => {
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
-  t.classList.add('on');
+  tb.classList.add('on');
   ['cal','mine','received','friends'].forEach(k => hide('tab-'+k));
-  show('tab-'+t.dataset.tab);
-  if(t.dataset.tab==='cal') await renderCalendar();
-  if(t.dataset.tab==='mine') await renderMine();
-  if(t.dataset.tab==='received') await renderReceived();
-  if(t.dataset.tab==='friends') await renderFriends();
+  show('tab-'+tb.dataset.tab);
+  if(tb.dataset.tab==='cal') await renderCalendar();
+  if(tb.dataset.tab==='mine') await renderMine();
+  if(tb.dataset.tab==='received') await renderReceived();
+  if(tb.dataset.tab==='friends') await renderFriends();
   const panelBtn = $('copyShareBtnPanel'); if(panelBtn) panelBtn.onclick = copyShareLink;
 });
 
 /* -------------------- 日历渲染 -------------------- */
 async function renderCalendar(){
-  const y = cur.getFullYear(), m = cur.getMonth();       // m: 0-based
-  $('monthLabel').textContent = y + ' 年 ' + (m+1) + ' 月';
-  $('wdRow').innerHTML = WEEK.map(w => `<div class="wd">${w}</div>`).join('');
+  const y = cur.getFullYear(), m = cur.getMonth();
+  $('monthLabel').textContent = monthLabel(y, m);
+  $('wdRow').innerHTML = WEEK().map(w => `<div class="wd">${w}</div>`).join('');
 
   let data = { mine:{}, friends:[], received:{} };
-  try{ data = await API.calendar(y, m+1); }             // ✅ 传 1-based
+  try{ data = await API.calendar(y, m+1); }
   catch(e){ data = { mine:{}, friends:[], received:{}, _err: e.message }; }
 
   const first = new Date(y, m, 1).getDay();
@@ -587,10 +754,10 @@ async function renderCalendar(){
     if(hasMine) inner += `<span class="prev">${esc(data.mine[ds])}</span>`;
     if(hasRecv){
       const names = recvList.slice(0, 3).map(f=>esc(f.ownerName)).join('、');
-      const more = recvList.length > 3 ? ` 等${recvList.length}人` : '';
-      inner += `<span class="prev" style="color:var(--pri)">🎁 ${names}${more} 送了祝福</span>`;
+      const more = recvList.length > 3 ? tf('day.etc', { n: recvList.length - 3 }) : '';
+      inner += `<span class="prev" style="color:var(--pri)">${tf('day.sentBy', { names, more })}</span>`;
     }
-    if(!hasMine && !hasRecv) inner = `<span class="prev" style="color:var(--sub)">🎄 点此写祝福</span>`;
+    if(!hasMine && !hasRecv) inner = `<span class="prev" style="color:var(--sub)">${t('day.placeholder')}</span>`;
 
     html += `<div class="day ${cls}" data-date="${ds}">
       <span class="n">${d}</span>
@@ -599,8 +766,7 @@ async function renderCalendar(){
     </div>`;
   }
   $('calGrid').innerHTML = html;
-  // ✅ 固定提示容器，覆盖写入，避免重复追加
-  $('calTip').textContent = data._err ? ('日历加载失败：' + data._err) : '';
+  $('calTip').textContent = data._err ? (t('cal.fail') + trErr(data._err)) : '';
   $('calGrid').querySelectorAll('.day:not(.blank)').forEach(el => el.onclick = () => openModal(el.dataset.date));
 }
 $('prevM').onclick = async ()=>{ cur.setMonth(cur.getMonth()-1); await renderCalendar(); };
@@ -615,14 +781,14 @@ async function openModal(date, publicMode){
   editingDate = date;
   modalPublic = !!publicMode;
   const [y,mm,dd] = date.split('-').map(Number);
-  const wd = WEEK[new Date(y, mm-1, dd).getDay()];
+  const W = WEEK()[new Date(y, mm-1, dd).getDay()];
 
   if(modalPublic){
-    $('modalTitle').textContent = '🎁 送份圣诞祝福';
-    $('modalSub').textContent   = `送给 ${esc(publicToken)} · ${y} 年 ${mm} 月 ${dd} 日 · 星期${wd}`;
+    $('modalTitle').textContent = t('modal.pub.title');
+    $('modalSub').textContent   = tf('modal.pub.sub', { who: publicToken, y, m: mm, d: dd, W });
   }else{
-    $('modalTitle').textContent = '🎄 写下祝福';
-    $('modalSub').textContent   = `${y} 年 ${mm} 月 ${dd} 日 · 星期${wd}`;
+    $('modalTitle').textContent = t('modal.my.title');
+    $('modalSub').textContent   = tf('modal.my.sub', { y, m: mm, d: dd, W });
   }
 
   $('wishMsg').textContent = '';
@@ -655,13 +821,13 @@ $('mask').onclick = e => { if(e.target === $('mask')) closeModal(); };
 
 $('btnSave').onclick = async () => {
   const text = $('wishText').value.trim();
-  if(!text) { $('wishMsg').textContent = '写点什么再保存吧'; $('wishMsg').className='msg err'; return; }
-  if(!editingDate) { $('wishMsg').textContent = '请先选择一个日期'; $('wishMsg').className='msg err'; return; }
+  if(!text) { $('wishMsg').textContent = t('msg.needText'); $('wishMsg').className='msg err'; return; }
+  if(!editingDate) { $('wishMsg').textContent = t('msg.needDate'); $('wishMsg').className='msg err'; return; }
 
   let visitorName = null;
   if(modalPublic && !me){
     visitorName = $('visitorName').value.trim();
-    if(!visitorName){ $('wishMsg').textContent = '填个昵称吧'; $('wishMsg').className='msg err'; return; }
+    if(!visitorName){ $('wishMsg').textContent = t('msg.needVisitor'); $('wishMsg').className='msg err'; return; }
     LS.set(VISITOR_KEY, visitorName);
   }
 
@@ -669,25 +835,25 @@ $('btnSave').onclick = async () => {
   try{
     if(modalPublic){
       await API.publicSaveWish(publicToken, editingDate, text, visitorName);
-      $('wishMsg').textContent = '祝福已送达 ✨';
+      $('wishMsg').textContent = t('msg.sent');
       $('wishMsg').className='msg ok';
-      // 跳到该祝福所在月份再刷新，确保能看到
       const [yy,mm] = editingDate.split('-').map(Number);
       publicCur = new Date(yy, mm-1, 1);
       await renderPublic();
     }else{
       await API.saveWish(editingDate, text);
-      $('wishMsg').textContent = '已保存';
+      $('wishMsg').textContent = t('msg.saved');
       $('wishMsg').className='msg ok';
       $('btnShare').style.display = 'block';
+      $('linkBox').styleDisplay = '';
       $('linkBox').style.display  = 'block';
       const url = SHARE_BASE + '?w=' + encodeURIComponent(shareToken());
-      $('linkBox').innerHTML = `分享链接（发给好友，好友打开可以给你写祝福）：<br>
+      $('linkBox').innerHTML = `${t('linkbox.share')}<br>
         <a href="${esc(url)}" target="_blank" style="color:var(--pri)">${esc(url)}</a>`;
       await renderCalendar(); await renderMine();
     }
   }catch(e){
-    $('wishMsg').textContent = (e && e.message) ? e.message : '保存失败';
+    $('wishMsg').textContent = trErr(e && e.message) || t('msg.fail');
     $('wishMsg').className = 'msg err';
   }
   $('btnSave').disabled = false;
@@ -696,53 +862,53 @@ $('btnSave').onclick = async () => {
 $('btnShare').onclick = () => {
   const url = SHARE_BASE + '?w=' + encodeURIComponent(shareToken());
   if(navigator.clipboard) navigator.clipboard.writeText(url).catch(()=>{});
-  alert('链接已复制：\n' + url + '\n\n发给好友，打开就能翻看你的祝福（不能改）');
+  alert(tf('share.copied', { url }));
 };
 
 /* -------------------- 我的祝福列表 -------------------- */
 async function renderMine(){
   const box = $('mineList');
-  box.innerHTML = '<div class="empty2">加载中…</div>';
+  box.innerHTML = '<div class="empty2">'+t('loading')+'</div>';
   try{
     const list = await API.myWishes();
-    if(!list.length){ box.innerHTML = '<div class="empty2">还没写过祝福<br>去「祝福日历」点一个日期试试</div>'; return; }
+    if(!list.length){ box.innerHTML = '<div class="empty2">'+t('empty.mine')+'</div>'; return; }
     box.innerHTML = '';
     list.forEach(w => {
       const d = document.createElement('div');
       d.className = 'wcard';
-      d.innerHTML = `<div class="d">📅 ${esc(w.date)}</div><div class="t">${esc(w.text)}</div>`;
+      d.innerHTML = `<div class="d">${tf('wish.date', { date: esc(w.date) })}</div><div class="t">${esc(w.text)}</div>`;
       const acts = document.createElement('div');
       acts.className = 'acts';
       const b1 = document.createElement('button');
-      b1.textContent = '分享'; b1.className = 'ghost';
+      b1.textContent = t('btn.share'); b1.className = 'ghost';
       b1.onclick = () => {
         const url = SHARE_BASE + '?w=' + encodeURIComponent(shareToken());
         if(navigator.clipboard) navigator.clipboard.writeText(url).catch(()=>{});
-        alert('已复制分享链接：\n' + url);
+        alert(tf('alert.share.single', { url }));
       };
       const b2 = document.createElement('button');
-      b2.textContent = '删除'; b2.className = 'ghost';
+      b2.textContent = t('btn.del'); b2.className = 'ghost';
       b2.onclick = async () => {
-        if(confirm('删掉这条祝福？')){
-          try{ await API.delWish(w.id); }catch(e){ alert(e.message); return; }
+        if(confirm(t('confirm.del'))){
+          try{ await API.delWish(w.id); }catch(e){ alert(trErr(e.message)); return; }
           await renderMine(); await renderCalendar();
         }
       };
       acts.appendChild(b1); acts.appendChild(b2); d.appendChild(acts);
       box.appendChild(d);
     });
-  }catch(e){ box.innerHTML = '<div class="empty2">加载失败：' + esc(e.message) + '</div>'; }
+  }catch(e){ box.innerHTML = '<div class="empty2">'+t('load.fail')+esc(trErr(e.message))+'</div>'; }
 }
 
 /* -------------------- 收到的祝福 -------------------- */
 async function renderReceived(){
   const box = $('receivedList');
-  box.innerHTML = '<div class="empty2">加载中…</div>';
+  box.innerHTML = '<div class="empty2">'+t('loading')+'</div>';
   try{
     const list = await API.myReceived();
     if(!list.length){
-      box.innerHTML = `<div class="empty2">还没收到祝福<br>
-        <button class="ghost" id="copyShareBtn2" style="width:auto;margin-top:10px;padding:8px 18px">🎁 点这里复制链接发给好友</button></div>`;
+      box.innerHTML = `<div class="empty2">${t('empty.recv')}<br>
+        <button class="ghost" id="copyShareBtn2" style="width:auto;margin-top:10px;padding:8px 18px">${t('empty.recv.btn')}</button></div>`;
       const b = $('copyShareBtn2'); if(b) b.onclick = copyShareLink;
       return;
     }
@@ -750,20 +916,20 @@ async function renderReceived(){
     list.forEach(w => {
       const d = document.createElement('div');
       d.className = 'wcard';
-      d.innerHTML = `<div class="d">📅 ${esc(w.date)} · <span style="color:var(--pink)">${esc(w.fromName || '匿名')}</span></div>
+      d.innerHTML = `<div class="d">${tf('wish.date.from', { date: esc(w.date) })}<span style="color:var(--pink)">${esc(w.fromName || t('anon'))}</span></div>
                      <div class="t">${esc(w.text)}</div>`;
       box.appendChild(d);
     });
-  }catch(e){ box.innerHTML = '<div class="empty2">加载失败：' + esc(e.message) + '</div>'; }
+  }catch(e){ box.innerHTML = '<div class="empty2">'+t('load.fail')+esc(trErr(e.message))+'</div>'; }
 }
 
 /* -------------------- 好友 -------------------- */
 async function renderFriends(){
   const box = $('friendList');
-  box.innerHTML = '<div class="empty2">加载中…</div>';
+  box.innerHTML = '<div class="empty2">'+t('loading')+'</div>';
   try{
     const list = await API.friends();
-    if(!list.length){ box.innerHTML = '<div class="empty2">还没有好友<br><span style="opacity:.7">去上面搜索账号或昵称，或把邀请码发给好友</span></div>'; return; }
+    if(!list.length){ box.innerHTML = '<div class="empty2">'+t('empty.friends')+'</div>'; return; }
     box.innerHTML = '';
     list.forEach(u => {
       const d = document.createElement('div');
@@ -771,23 +937,23 @@ async function renderFriends(){
       d.innerHTML = `<div class="d">@${esc(u.username)}</div><div class="t">${esc(u.nickname||u.username)}</div>`;
       const acts = document.createElement('div'); acts.className='acts';
       const b = document.createElement('button');
-      b.textContent = '看 TA 的祝福';
+      b.textContent = t('btn.viewWish');
       b.onclick = () => {
         const url = SHARE_BASE + '?w=' + encodeURIComponent(u.invite_code || u.username);
         if(navigator.clipboard) navigator.clipboard.writeText(url).catch(()=>{});
-        alert('链接已复制，打开即可翻看 TA 的祝福：\n' + url);
+        alert(tf('alert.view.prompt', { url }));
       };
       acts.appendChild(b); d.appendChild(acts); box.appendChild(d);
     });
-  }catch(e){ box.innerHTML = '<div class="empty2">加载失败：' + esc(e.message) + '</div>'; }
+  }catch(e){ box.innerHTML = '<div class="empty2">'+t('load.fail')+esc(trErr(e.message))+'</div>'; }
 }
 $('btnSearch').onclick = async () => {
   const kw = $('kw').value.trim(), box = $('searchResult');
-  if(!kw){ box.innerHTML = '<div class="empty2">输入账号或昵称再搜索</div>'; return; }
-  box.innerHTML = '<div class="empty2">搜索中…</div>';
+  if(!kw){ box.innerHTML = '<div class="empty2">'+t('empty.search.input')+'</div>'; return; }
+  box.innerHTML = '<div class="empty2">'+t('empty.search.doing')+'</div>';
   try{
     const list = await API.search(kw);
-    if(!list.length){ box.innerHTML = '<div class="empty2">没找到，换个关键词</div>'; return; }
+    if(!list.length){ box.innerHTML = '<div class="empty2">'+t('empty.search.none')+'</div>'; return; }
     box.innerHTML = '';
     list.forEach(u => {
       const d = document.createElement('div');
@@ -795,32 +961,32 @@ $('btnSearch').onclick = async () => {
       d.innerHTML = `<div class="d">@${esc(u.username)}</div><div class="t">${esc(u.nickname||u.username)}</div>`;
       const acts = document.createElement('div'); acts.className='acts';
       if(u.isFriend){
-        const s = document.createElement('span'); s.className='badge'; s.textContent='已是好友';
+        const s = document.createElement('span'); s.className='badge'; s.textContent=t('badge.friend');
         acts.appendChild(s);
       }else{
-        const b = document.createElement('button'); b.textContent='加好友';
+        const b = document.createElement('button'); b.textContent=t('btn.addFriend');
         b.onclick = async () => {
-          b.disabled=true; b.textContent='添加中…';
+          b.disabled=true; b.textContent=t('btn.adding');
           try{ await API.addFriend(u.id); await renderFriends(); await $('btnSearch').click(); }
-          catch(e){ b.disabled=false; b.textContent='加好友'; alert(e.message); }
+          catch(e){ b.disabled=false; b.textContent=t('btn.addFriend'); alert(trErr(e.message)); }
         };
         acts.appendChild(b);
       }
       d.appendChild(acts); box.appendChild(d);
     });
-  }catch(e){ box.innerHTML = '<div class="empty2">搜索失败：' + esc(e.message) + '</div>'; }
+  }catch(e){ box.innerHTML = '<div class="empty2">'+t('load.fail')+esc(trErr(e.message))+'</div>'; }
 };
 $('kw').addEventListener('keydown', e => { if(e.key==='Enter') $('btnSearch').click(); });
 
 /* -------------------- 退出 -------------------- */
 $('btnLogout').onclick = () => {
   localStorage.removeItem(ME_KEY); localStorage.removeItem(TOKEN_KEY); me = null;
-  hide('app'); hide('publicView'); show('auth');
+  hide('app'); hide('publicView'); show('auth'); show('langBarAuth'); hide('langBarApp');
   $('password').value=''; $('confirm').value=''; setMode('login');
 };
 
-/* -------------------- 公开页（好友给主人写祝福） -------------------- */
-const PUBLIC_WEEK = ['日','一','二','三','四','五','六'];
+/* -------------------- 公开页 -------------------- */
+function clearVisitor(){ localStorage.removeItem('wd_visitor'); location.reload(); }
 function renderPublicCalendar(data){
   const y = publicCur.getFullYear(), m = publicCur.getMonth();
   const first = new Date(y, m, 1).getDay();
@@ -844,48 +1010,45 @@ function renderPublicCalendar(data){
 
   const visitorTip = !me
     ? (LS.get(VISITOR_KEY,'')
-        ? `<div class="tip" style="margin-top:8px">👋 你好，<b style="color:var(--gold)">${esc(LS.get(VISITOR_KEY,''))}</b>（<a style="color:var(--pri);cursor:pointer" onclick="localStorage.removeItem('wd_visitor');location.reload()">清除昵称</a>）</div>`
-        : `<div class="tip" style="margin-top:8px">登录用户会自动用账号身份写，否则请在写祝福时填个昵称</div>`)
-    : `<div class="tip" style="margin-top:8px">已登录，将用你的账号身份写祝福</div>`;
+        ? tf('pub.visitor.hi', { name: esc(LS.get(VISITOR_KEY,'')) })
+        : t('pub.visitor.hint'))
+    : t('pub.visitor.login');
 
   $('publicView').innerHTML = `
     <div class="panel" style="margin-bottom:14px">
       <div class="calhead">
         <div>
-          <h2 style="font-size:17px">🎁 ${esc(data.owner || '好友')} 的祝福日历</h2>
-          <div class="tip">点任意日期，写下你想送给 TA 的祝福</div>
-          ${visitorTip}
+          <h2 style="font-size:17px">🎁 ${tf('pub.owner', { name: esc(data.owner || (LANG==='zh'?'好友':'friend')) })}</h2>
+          <div class="tip">${t('pub.tip')}</div>
+          <div class="tip">${visitorTip}</div>
         </div>
         <div class="nav">
           <button class="ghost" id="pubPrevY">«</button>
           <button class="ghost" id="pubPrevM">‹</button>
-          <button class="ghost" id="pubToday">今天</button>
+          <button class="ghost" id="pubToday">${t('nav.today')}</button>
           <button class="ghost" id="pubNextM">›</button>
           <button class="ghost" id="pubNextY">»</button>
         </div>
       </div>
-      <div class="calhead"><h2 style="font-size:15px">${y} 年 ${m+1} 月</h2></div>
-      <div class="grid">${PUBLIC_WEEK.map(w=>`<div class="wd">${w}</div>`).join('')}</div>
+      <div class="calhead"><h2 style="font-size:15px">${monthLabel(y, m)}</h2></div>
+      <div class="grid">${WEEK().map(w=>`<div class="wd">${w}</div>`).join('')}</div>
       <div class="grid" id="pubCalGrid">${gridHtml}</div>
-      <div class="legend"><span>🎁 我写的祝福</span><span>⭐ 今天</span><span>🎄 点任意日期写下祝福吧</span></div>
+      <div class="legend"><span>${t('legend.mine')}</span><span>${t('legend.today')}</span><span>${t('legend.tip')}</span></div>
     </div>
 
     ${data.list && data.list.length ? `
     <div class="panel">
-      <h2 style="font-size:17px;margin-bottom:14px">📨 ${esc(data.owner)} 收到的祝福（${data.list.length} 条）</h2>
+      <h2 style="font-size:17px;margin-bottom:14px">${tf('pub.list.title', { name: esc(data.owner), n: data.list.length })}</h2>
       <div class="list2">
         ${data.list.slice().reverse().map(w => `
           <div class="wcard">
-            <div class="d">📅 ${esc(w.date)} · ${esc(w.fromName)}</div>
+            <div class="d">${tf('wish.date.from', { date: esc(w.date) })}${esc(w.fromName)}</div>
             <div class="t">${esc(w.text)}</div>
           </div>`).join('')}
       </div>
     </div>` : ''}
 
-    <div class="foot" style="margin-top:24px">
-      想拥有自己的祝福日历？<a href="${esc(SHARE_BASE)}" style="color:var(--pri)">注册 / 登录</a><br>
-      © 2026 · 用 ❤ 手搓的祝福日历
-    </div>
+    <div class="foot">${tf('pub.foot', { url: esc(SHARE_BASE) })}</div>
   `;
 
   $('pubPrevY').onclick = async () => { publicCur.setFullYear(publicCur.getFullYear()-1); await renderPublic(); };
@@ -899,36 +1062,43 @@ function renderPublicCalendar(data){
 }
 
 async function renderPublic(){
-  hide('auth'); hide('app'); show('publicView');
+  hide('auth'); hide('app'); show('publicView'); show('langBarAuth'); hide('langBarApp');
   isPublicMode = true;
   const vName = !me ? LS.get(VISITOR_KEY, '') : '';
   try{
     const data = await API.publicWishes(publicToken, publicCur.getFullYear(), publicCur.getMonth()+1, vName);
     if(!data){
       $('publicView').innerHTML = `
-        <div class="empty2">链接无效或已失效</div>
+        <div class="empty2">${t('invalid.link')}</div>
         <div style="text-align:center"><button class="ghost" style="width:auto;padding:8px 18px"
-          onclick="location.href=location.pathname">← 回到首页</button></div>`;
+          onclick="location.href=location.pathname">${t('back.home')}</button></div>`;
       return;
     }
     renderPublicCalendar(data);
   }catch(e){
-    $('publicView').innerHTML = `<div class="empty2">加载失败：${esc(e.message)}</div>`;
+    $('publicView').innerHTML = `<div class="empty2">${t('load.fail')}${esc(trErr(e.message))}</div>`;
   }
 }
 
 /* -------------------- 启动 -------------------- */
-(function init(){
-  // ✅ 不再无条件清 token；仅当没有 token 且没有记住密码时进登录页
+async function init(){
+  bindLangButtons();
+  applyI18n();                      // ✅ 先铺静态文案，再进业务渲染
+
   const p = new URLSearchParams(location.search).get('w');
-  if(p){ publicToken = p; isPublicMode = true; return renderPublic(); }
+  if(p){
+    publicToken = p; isPublicMode = true;
+    hide('auth'); hide('app'); show('publicView'); show('langBarAuth'); hide('langBarApp');
+    await renderPublic();
+    return;
+  }
 
   const tk = localStorage.getItem(TOKEN_KEY);
   const cachedMe = LS.get('me', null);
   if(tk && cachedMe && cachedMe.username){
     me = cachedMe;
     setMode('login');
-    enterApp();
+    await enterApp();               // ✅ await，避免 applyI18n 插队
     return;
   }
   me = null;
@@ -942,7 +1112,8 @@ async function renderPublic(){
       validateForm();
     }
   }catch(e){}
-})();
+}
+init();
 </script>
 </body>
 </html>
