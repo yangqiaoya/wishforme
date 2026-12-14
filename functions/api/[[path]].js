@@ -197,7 +197,7 @@ async function handle(context) {
       ]);
     }
 
-    const token = (await signToken(uid, requireSecret(env))) + '.' + uid;
+    const token = await signToken(uid, requireSecret(env));
     return json(
       { ok: true, token, user: { id: uid, username, nickname: nickname || username, invite_code } },
       { headers: { 'Set-Cookie': `token=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000` } }
@@ -213,7 +213,7 @@ async function handle(context) {
     ).bind(username).first();
     if (!row || !(await verifyPw(password || '', row.password_hash))) return err(401, '账号或密码不对');
 
-    const token = (await signToken(row.id, requireSecret(env))) + '.' + row.id;
+    const token = await signToken(row.id, requireSecret(env));
     return json(
       { ok: true, token, user: { id: row.id, username: row.username, nickname: row.nickname, invite_code: row.invite_code } },
       { headers: { 'Set-Cookie': `token=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000` } }
