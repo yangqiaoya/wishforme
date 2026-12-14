@@ -178,9 +178,6 @@
 
   <!-- ============ 主应用 ============ -->
   <div id="app" style="display:none">
-    <div class="langbar" id="langBarApp" style="margin:0 0 8px">
-      <button class="langbtn" id="btnLangApp">🌐 中文 / EN</button>
-    </div>
     <div class="top">
       <div class="who" id="whoBox"></div>
       <div class="tabs">
@@ -594,6 +591,20 @@ function bindLangButtons(){
   if(a) a.onclick = switchLang;
   if(b) b.onclick = switchLang;
 }
+// 主界面只保留这一个语言按钮（挂到顶栏，退出左侧）
+function ensureLangBtn(){
+  let b = $('btnLangApp');
+  if(!b){
+    b = document.createElement('button');
+    b.id = 'btnLangApp';
+    b.className = 'ghost langbtn';
+    b.textContent = t('lang.switch');
+    b.onclick = switchLang;
+    const logout = $('btnLogout');
+    if(logout && logout.parentNode) logout.parentNode.insertBefore(b, logout);
+  }
+  b.textContent = t('lang.switch');
+}
 function switchLang(){
   LANG = (LANG === 'zh') ? 'en' : 'zh';
   localStorage.setItem(LANG_KEY, LANG);
@@ -684,6 +695,7 @@ function renderWhoBox(){
   $('whoBox').innerHTML = `${t('who.prefix')}<b>${esc(me.nickname||me.username)}</b>
     <span style="color:var(--sub);font-size:12px">· ${esc(me.username)}</span>
     <button class="ghost" id="copyShareBtnTop" style="margin-left:10px;padding:4px 10px;font-size:12px;width:auto">🎁</button>`;
+  ensureLangBtn();
   const topBtn = $('copyShareBtnTop'); if(topBtn) topBtn.onclick = copyShareLink;
 }
 async function enterApp(){
