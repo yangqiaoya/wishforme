@@ -346,8 +346,8 @@
       </div>
       <div class="topright">
         <button class="ghost" id="btnSecurity" style="width:auto;margin:0;padding:7px 12px;font-size:13px"></button>
-        <div class="langswitch" id="btnLang" role="switch" tabindex="0" aria-checked="false" aria-label="语言 / Language"><span class="ls-label ls-zh">中</span><span class="ls-label ls-en">EN</span><span class="ls-ball"></span></div>
         <button class="ghost" id="btnLogout" style="width:auto;margin:0;padding:7px 14px;font-size:13px"></button>
+        <div class="langswitch" id="btnLang" role="switch" tabindex="0" aria-checked="false" aria-label="语言 / Language"><span class="ls-label ls-zh">中</span><span class="ls-label ls-en">EN</span><span class="ls-ball"></span></div>
       </div>
     </div>
 
@@ -1324,8 +1324,12 @@ $('confirm').addEventListener('keydown',  e => { if(e.key === 'Enter') $('btnSub
 /* -------------------- 进入主应用 -------------------- */
 function renderWhoBox(){
   if(!me) return;
-  $('whoBox').innerHTML = '你好，<b>' + esc(me.nickname || me.username) + '</b>' +
-    ' <span style="color:var(--sub);font-size:12px">· ' + esc(me.username) + '</span>' +
+  const name = me.nickname || me.username;
+  // 昵称与账号相同（或未设置昵称）时不再重复显示账号
+  const sub  = (me.nickname && me.nickname !== me.username)
+    ? ' <span style="color:var(--sub);font-size:12px">· ' + esc(me.username) + '</span>'
+    : '';
+  $('whoBox').innerHTML = '你好，<b>' + esc(name) + '</b>' + sub +
     ' <button class="ghost" id="copyShareBtnTop" style="margin-left:10px;padding:4px 10px;font-size:12px;width:auto">' +
     esc(t('btn.copyShare')) + '</button>';
   const b = $('copyShareBtnTop'); if(b) b.onclick = copyShareLink;
