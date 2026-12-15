@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>🎄 圣诞祝福日历 / Christmas Wish Calendar</title>
+<meta name="description" content="圣诞祝福日历：写下 365 天的祝福，生成分享链接让好友在任何一天给你写祝福。">
+<meta name="theme-color" content="#0d1f16">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="圣诞祝福日历">
+<meta property="og:title" content="🎄 圣诞祝福日历 / Christmas Wish Calendar">
+<meta property="og:description" content="写下你的祝福，把链接发给好友，让 TA 在任意一天给你写。">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="🎄 圣诞祝福日历">
+<meta name="twitter:description" content="写下你的祝福，把链接发给好友，让 TA 在任意一天给你写。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
 <style>
   :root{
     --bg:#0d1f16; --card:#143024; --line:#1e4a37;
@@ -30,14 +40,9 @@
   @media (prefers-reduced-motion: reduce){ #snowLayer{display:none!important} }
 
   .wrap{max-width:1100px;margin:0 auto;position:relative;z-index:1}
-  .langbar{display:none}                 /* 语言按钮已移除 */
   .langlink{display:inline-block;margin-top:14px;font-size:12px;color:var(--sub);
         cursor:pointer;text-decoration:none;opacity:.75;transition:.15s}
   .langlink:hover{color:var(--gold);opacity:1;text-decoration:underline}
-  .langbtn{padding:5px 12px;border-radius:8px;border:1px solid var(--gold);
-           background:transparent;color:var(--gold);font-size:12px;cursor:pointer;
-           width:auto;margin:0;box-shadow:none;transition:.15s}
-  .langbtn:hover{background:rgba(245,196,81,.12)}
 
   /* ===== 登录 / 注册 ===== */
   .authbox{max-width:400px;margin:8vh auto;background:var(--card);
@@ -135,6 +140,13 @@
   .wcard .acts{display:flex;gap:6px;margin-top:12px;align-items:center;flex-wrap:wrap}
   .wcard button{width:auto;margin:0;padding:5px 10px;font-size:12px}
   .empty2{color:var(--sub);font-size:13px;text-align:center;padding:40px 10px;line-height:1.8}
+
+  /* ===== 反馈 ===== */
+  .fb-card.unread{border-left-color:var(--pri)}
+  .fb-meta{font-size:12px;color:var(--sub);margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .fb-reply{margin-top:10px;padding:8px 10px;border-radius:8px;border:1px solid rgba(245,196,81,.45);
+       background:rgba(245,196,81,.06);font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+  .fb-reply b{color:var(--gold)}
 
   /* ===== 弹窗 ===== */
   .mask{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.7);display:none;
@@ -261,20 +273,19 @@
 
   <!-- ============ 登录 / 注册 ============ -->
   <div class="authbox" id="auth">
-    <div class="langbar" id="langBarAuth"></div>
     <h1 id="title"></h1>
     <div class="tip" id="subtitle"></div>
 
-    <label data-i18n="f.account"></label>
+    <label for="username" data-i18n="f.account"></label>
     <input id="username" autocomplete="username" data-i18n-ph="ph.username">
 
-    <label data-i18n="f.password"></label>
+    <label for="password" data-i18n="f.password"></label>
     <input id="password" type="password" autocomplete="current-password" data-i18n-ph="ph.password">
 
-    <label id="confirmLabel" data-i18n="f.confirm"></label>
+    <label id="confirmLabel" for="confirm" data-i18n="f.confirm"></label>
     <input id="confirm" type="password" autocomplete="new-password" data-i18n-ph="ph.confirm">
 
-    <label id="inviteLabel" data-i18n="f.invite"></label>
+    <label id="inviteLabel" for="inviteCode" data-i18n="f.invite"></label>
     <input id="inviteCode" data-i18n-ph="ph.invite">
 
     <!-- 安全问题（选填，默认折叠，怕忘密码的用户可展开设置） -->
@@ -284,9 +295,9 @@
         <span id="secqToggleText" data-i18n="f.secq.optional"></span>
       </div>
       <div class="secq-body" id="secqBody" style="display:none">
-        <label id="securityQLabel" data-i18n="f.securityQ"></label>
+        <label id="securityQLabel" for="securityQ" data-i18n="f.securityQ"></label>
         <input id="securityQ" data-i18n-ph="ph.securityQ">
-        <label id="securityALabel" data-i18n="f.securityA"></label>
+        <label id="securityALabel" for="securityA" data-i18n="f.securityA"></label>
         <input id="securityA" data-i18n-ph="ph.securityA">
       </div>
     </div>
@@ -305,22 +316,22 @@
   </div>
 
   <!-- ============ 公开分享页（好友打开） ============ -->
-  <div id="publicView">
-    <div class="langbar" id="langBarPublic" style="display:none"></div>
-  </div>
+  <div id="publicView"></div>
 
   <!-- ============ 主应用 ============ -->
   <div id="app" style="display:none">
     <div class="top">
       <div class="who" id="whoBox"></div>
-      <div class="tabs">
-        <div class="tab on" data-tab="cal" data-i18n="tab.cal"></div>
-        <div class="tab" data-tab="mine" data-i18n="tab.mine"></div>
-        <div class="tab" data-tab="received" data-i18n="tab.recv"></div>
-        <div class="tab" data-tab="friends" data-i18n="tab.friends"></div>
+      <div class="tabs" role="tablist">
+        <div class="tab on" role="tab" tabindex="0" data-tab="cal" data-i18n="tab.cal"></div>
+        <div class="tab" role="tab" tabindex="0" data-tab="mine" data-i18n="tab.mine"></div>
+        <div class="tab" role="tab" tabindex="0" data-tab="received" data-i18n="tab.recv"></div>
+        <div class="tab" role="tab" tabindex="0" data-tab="friends" data-i18n="tab.friends"></div>
+        <div class="tab" role="tab" tabindex="0" data-tab="feedback" data-i18n="tab.feedback"></div>
+        <div class="tab" role="tab" tabindex="0" id="tabBtnAdmin" data-tab="adminfb" style="display:none" data-i18n="tab.adminfb"></div>
       </div>
       <div class="topright">
-        <div id="langSlotApp"></div>
+        <button class="ghost" id="btnLang" style="width:auto;margin:0;padding:7px 12px;font-size:13px"></button>
         <button class="ghost" id="btnLogout" style="width:auto;margin:0;padding:7px 14px;font-size:13px"></button>
       </div>
     </div>
@@ -374,17 +385,41 @@
       <div id="friendList"></div>
       <div id="searchResult" style="margin-top:14px"></div>
     </div>
+
+    <!-- 反馈留言 -->
+    <div class="panel" id="tab-feedback" style="display:none">
+      <h2 style="font-size:17px;margin-bottom:14px" data-i18n="title.feedback"></h2>
+      <div style="margin-bottom:16px">
+        <textarea id="fbContent" data-i18n-ph="ph.fbContent" style="width:100%;min-height:80px;box-sizing:border-box"></textarea>
+        <input id="fbContact" data-i18n-ph="ph.fbContact" style="margin-top:8px">
+        <div style="display:flex;gap:10px;margin-top:8px;align-items:center;flex-wrap:wrap">
+          <button id="btnFbSubmit" style="width:auto;padding:8px 18px"></button>
+          <span class="msg" id="fbMsg"></span>
+        </div>
+      </div>
+      <h3 style="font-size:12px;color:var(--sub);margin:8px 0" data-i18n="title.myFeedback"></h3>
+      <div class="list2" id="myFbList"></div>
+    </div>
+
+    <!-- 反馈管理（仅管理员） -->
+    <div class="panel" id="tab-adminfb" style="display:none">
+      <div class="calhead" style="margin-bottom:14px">
+        <h2 style="font-size:17px" data-i18n="title.adminfb"></h2>
+        <div class="nav"><span class="badge" id="fbUnread" style="display:none"></span></div>
+      </div>
+      <div class="list2" id="adminFbList"></div>
+    </div>
   </div>
 </div>
 
 <!-- ============ 写祝福弹窗 ============ -->
 <div class="mask" id="mask">
   <div class="modal">
-    <span class="close" id="closeModal">×</span>
+    <span class="close" id="closeModal" role="button" tabindex="0" aria-label="Close">×</span>
     <h3 id="modalTitle"></h3>
     <div class="sub" id="modalSub"></div>
     <div id="visitorNameBox" style="display:none;margin-bottom:8px">
-      <label style="margin:0 0 4px;font-size:12px;color:var(--sub)" data-i18n="f.visitor"></label>
+      <label for="visitorName" style="margin:0 0 4px;font-size:12px;color:var(--sub)" data-i18n="f.visitor"></label>
       <input id="visitorName" data-i18n-ph="ph.visitor">
     </div>
     <div id="dayWishesList" style="display:none;margin-bottom:12px"></div>
@@ -399,28 +434,28 @@
 <!-- ============ 忘记密码弹窗 ============ -->
 <div class="mask" id="forgotMask">
   <div class="modal">
-    <span class="close" id="closeForgot">×</span>
+    <span class="close" id="closeForgot" role="button" tabindex="0" aria-label="Close">×</span>
     <h3 id="forgotTitle" data-i18n="forgot.title"></h3>
     <div class="sub" id="forgotSub" data-i18n="forgot.sub"></div>
 
     <!-- Step 1: 输账号 -->
     <div id="forgotStep1">
-      <label data-i18n="f.account"></label>
+      <label for="forgotUsername" data-i18n="f.account"></label>
       <input id="forgotUsername" data-i18n-ph="ph.username">
     </div>
 
     <!-- Step 2: 安全问题+答案 -->
     <div id="forgotStep2" style="display:none">
       <div style="margin-bottom:10px;padding:10px;border-radius:8px;background:rgba(245,196,81,.08);border:1px solid var(--gold);font-size:14px;color:var(--gold);line-height:1.6" id="forgotQBox"></div>
-      <label data-i18n="f.securityA"></label>
+      <label for="forgotAnswer" data-i18n="f.securityA"></label>
       <input id="forgotAnswer" data-i18n-ph="ph.securityA">
     </div>
 
     <!-- Step 3: 新密码 -->
     <div id="forgotStep3" style="display:none">
-      <label data-i18n="forgot.newPw"></label>
+      <label for="forgotNewPw" data-i18n="forgot.newPw"></label>
       <input id="forgotNewPw" type="password" autocomplete="new-password" data-i18n-ph="ph.password">
-      <label data-i18n="forgot.confirmPw"></label>
+      <label for="forgotConfirmPw" data-i18n="forgot.confirmPw"></label>
       <input id="forgotConfirmPw" type="password" autocomplete="new-password" data-i18n-ph="ph.confirm">
     </div>
 
@@ -434,7 +469,6 @@
 /* ============================================================
    配置
    ============================================================ */
-const USE_MOCK  = false;
 const API_BASE  = (window.__API_BASE__ || location.origin + '/api').replace(/\/$/, '');
 const SHARE_BASE = location.origin + location.pathname;
 const TOKEN_KEY = 'wd_token';
@@ -582,7 +616,7 @@ const I18N = {
     'switch.toReg': '没有账号？', 'switch.toLogin': '已有账号？',
     'switch.linkReg': '去注册', 'switch.linkLogin': '去登录',
     'f.account': '账号', 'f.password': '密码',
-    'f.confirm': '确认密码', 'f.invite': '邀请码（选填）', 'f.remember': '记住密码',
+    'f.confirm': '确认密码', 'f.invite': '邀请码（选填）', 'f.remember': '记住账号',
     'f.securityQ': '安全问题', 'f.securityA': '安全答案',
     'f.secq.optional': '设置安全问题（选填，用于找回密码）', 'f.secq.collapse': '收起安全问题',
     'f.visitor': '你的昵称',
@@ -597,6 +631,7 @@ const I18N = {
     'auth.demo': '❄️ 数据存在云端，换设备、清缓存都不会丢。<br>🎁 注册后进入圣诞日历，写下祝福并生成分享链接发给好友，大家一起写满 365 天。',
     'tab.cal': '🎄 圣诞日历', 'tab.mine': '✍️ 我写的祝福',
     'tab.recv': '🎁 收到的祝福', 'tab.friends': '❄️ 好友',
+    'tab.feedback': '💬 反馈', 'tab.adminfb': '🛠 反馈管理',
     'btn.logout': '🎅 退出', 'btn.copyShare': '🎁 复制分享链接',
     'btn.prevY': '« 上一年', 'btn.nextY': '下一年 »', 'btn.today': '今天',
     'btn.save': '保 存', 'btn.share': '🔗 生成分享链接', 'btn.search': '搜索',
@@ -606,6 +641,17 @@ const I18N = {
     'legend.today': '⭐ 今天', 'legend.tip': '点任意日期写下祝福',
     'title.mine': '我写过的祝福', 'title.recv': '🎁 好友 / 访客写给你的祝福',
     'title.friends': '我的好友',
+    'title.feedback': '反馈留言', 'title.myFeedback': '我的反馈', 'title.adminfb': '反馈管理',
+    'ph.fbContent': '告诉我们你的建议或遇到的问题…',
+    'ph.fbContact': '联系方式（选填，方便我们回复你）',
+    'btn.fbSubmit': '提交反馈', 'btn.fbReply': '回复', 'btn.fbDel': '删除',
+    'btn.fbMarkRead': '标为已读', 'btn.fbMarkUnread': '标为未读',
+    'fb.empty': '还没有提交过反馈', 'fb.adminEmpty': '暂无反馈',
+    'fb.needContent': '反馈内容不能为空', 'fb.submitted': '反馈已提交，感谢！',
+    'fb.contact': '联系方式', 'fb.unread': '未读', 'fb.read': '已读',
+    'fb.replyTitle': '回复这条反馈', 'fb.delConfirm': '删除这条反馈？',
+    'fb.unreadCount': '未读 {n} 条', 'fb.on': '提交于',
+    'public.friendFallback': '好友',
     'modal.wish': '🎄 写下祝福', 'modal.gift': '🎁 送份圣诞祝福',
     'modal.sentTo': '送给', 'modal.myself': '我自己',
     'modal.wishesOnDay': '🎁 当天的祝福', 'modal.myWishesOnDay': '✍️ 我写给TA的祝福',
@@ -675,7 +721,26 @@ const I18N = {
       '月份参数不对': 'Invalid month', '保存失败': 'Save failed',
       'server error': 'Server error', '网络异常，请重试': 'Network error, please retry',
       '两次密码不一致': 'Passwords do not match',
-      '安全问题和答案需同时填写': 'Fill in both question and answer, or leave both empty'
+      '安全问题和答案需同时填写': 'Fill in both question and answer, or leave both empty',
+      '该账号未设置安全问题': 'This account has no security question',
+      '该账号未设置安全问题，请联系管理员': 'This account has no security question — please contact the admin',
+      '安全答案不对': 'Wrong security answer',
+      '安全问题不超过 100 字': 'Security question must be under 100 characters',
+      '安全答案不超过 100 字': 'Security answer must be under 100 characters',
+      '缺少重置凭证': 'Missing reset token',
+      '重置凭证无效或已过期': 'Reset token is invalid or expired',
+      '反馈内容不能为空': 'Feedback cannot be empty',
+      '反馈内容不超过 2000 字': 'Feedback must be under 2000 characters',
+      '联系方式不超过 200 字': 'Contact must be under 200 characters',
+      '回复不超过 2000 字': 'Reply must be under 2000 characters',
+      '无权限': 'No permission',
+      '尝试太频繁，请稍后再试': 'Too many attempts, please try again later',
+      '尝试太频繁，请 10 分钟后再试': 'Too many attempts, please try again in 10 minutes',
+      '答案错误次数过多，请 10 分钟后再试': 'Too many wrong answers, please try again in 10 minutes',
+      '注册太频繁，请稍后再试': 'Too many sign-ups, please try again later',
+      '提交太频繁，请稍后再试': 'Too many submissions, please try again later',
+      '写得太快啦，歇一会儿再来': 'Slow down a little, try again later',
+      '建号失败，请重试': 'Sign-up failed, please retry'
     }
   },
   en: {
@@ -687,7 +752,7 @@ const I18N = {
     'switch.toReg': 'No account yet?', 'switch.toLogin': 'Already registered?',
     'switch.linkReg': 'Sign up', 'switch.linkLogin': 'Log in',
     'f.account': 'Username', 'f.password': 'Password',
-    'f.confirm': 'Confirm password', 'f.invite': 'Invite code (optional)', 'f.remember': 'Remember me',
+    'f.confirm': 'Confirm password', 'f.invite': 'Invite code (optional)', 'f.remember': 'Remember username',
     'f.securityQ': 'Security question', 'f.securityA': 'Security answer',
     'f.secq.optional': 'Set a security question (optional, for password recovery)', 'f.secq.collapse': 'Collapse security question',
     'f.visitor': 'Your name',
@@ -702,6 +767,7 @@ const I18N = {
     'auth.demo': '❄️ Everything is stored in the cloud — switch devices freely.<br>🎁 Sign up, write wishes and share your link so friends can fill all 365 days with you.',
     'tab.cal': '🎄 Calendar', 'tab.mine': '✍️ My Wishes',
     'tab.recv': '🎁 Received', 'tab.friends': '❄️ Friends',
+    'tab.feedback': '💬 Feedback', 'tab.adminfb': '🛠 Feedback admin',
     'btn.logout': '🎅 Log out', 'btn.copyShare': '🎁 Copy share link',
     'btn.prevY': '« Prev year', 'btn.nextY': 'Next year »', 'btn.today': 'Today',
     'btn.save': 'SAVE', 'btn.share': '🔗 Share link', 'btn.search': 'Search',
@@ -711,6 +777,17 @@ const I18N = {
     'legend.today': '⭐ Today', 'legend.tip': 'Tap any date to write',
     'title.mine': 'Wishes I wrote', 'title.recv': '🎁 Wishes written for you',
     'title.friends': 'My friends',
+    'title.feedback': 'Feedback', 'title.myFeedback': 'My feedback', 'title.adminfb': 'Feedback admin',
+    'ph.fbContent': 'Tell us your suggestions or problems…',
+    'ph.fbContact': 'Contact (optional, so we can reply)',
+    'btn.fbSubmit': 'Submit', 'btn.fbReply': 'Reply', 'btn.fbDel': 'Delete',
+    'btn.fbMarkRead': 'Mark read', 'btn.fbMarkUnread': 'Mark unread',
+    'fb.empty': 'No feedback submitted yet', 'fb.adminEmpty': 'No feedback yet',
+    'fb.needContent': 'Feedback cannot be empty', 'fb.submitted': 'Thanks for your feedback!',
+    'fb.contact': 'Contact', 'fb.unread': 'Unread', 'fb.read': 'Read',
+    'fb.replyTitle': 'Reply to this feedback', 'fb.delConfirm': 'Delete this feedback?',
+    'fb.unreadCount': '{n} unread', 'fb.on': 'Submitted',
+    'public.friendFallback': 'a friend',
     'modal.wish': '🎄 Write a wish', 'modal.gift': '🎁 Send a wish',
     'modal.sentTo': 'To', 'modal.myself': 'Myself',
     'modal.wishesOnDay': '🎁 Wishes on this day', 'modal.myWishesOnDay': '✍️ My wishes to them',
@@ -828,14 +905,16 @@ function pickUser(data, fallbackName){
         username: data.user.username,
         nickname: data.user.nickname || data.user.username,
         invite_code: data.user.invite_code || null,
+        isAdmin: !!data.user.isAdmin,
       };
     }
     if (typeof data.username === 'string') {
       return { id: data.id != null ? String(data.id) : null, username: data.username,
-               nickname: data.nickname || data.username, invite_code: data.invite_code || null };
+               nickname: data.nickname || data.username, invite_code: data.invite_code || null,
+               isAdmin: !!data.isAdmin };
     }
   }
-  return { id: null, username: fallbackName, nickname: fallbackName, invite_code: null };
+  return { id: null, username: fallbackName, nickname: fallbackName, invite_code: null, isAdmin: false };
 }
 function authHeaders(){
   const tk = localStorage.getItem(TOKEN_KEY);
@@ -867,6 +946,15 @@ const RealAPI = {
     const data = await safeJson(r);
     if(!data.user && !data.token) throw new Error(pickErr(data, '登录失败'));
     return data;
+  },
+  // 启动时用服务端校验 token 是否仍然有效（过期 / 改密后会被拒）
+  async me(){
+    const r = await fetch(API_BASE+'/me', { credentials:'include', headers: authHeaders() });
+    return safeJson(r);
+  },
+  async logout(){
+    const r = await fetch(API_BASE+'/logout', { method:'POST', credentials:'include', headers: withHeaders() });
+    return safeJson(r).catch(()=> ({}));
   },
   async myWishes(){
     const r = await fetch(API_BASE+'/wishes', { credentials:'include', headers: authHeaders() });
@@ -900,8 +988,6 @@ const RealAPI = {
     const qs = new URLSearchParams();
     if(year && month1){ qs.set('year', year); qs.set('month', month1); }
     if(visitorName){ qs.set('visitorName', visitorName); }
-    const vk = LS.get(VISITOR_KEY, '');
-    if(vk && !me && navigator.userAgent) qs.set('visitorKey', vk + '|' + navigator.userAgent.slice(0,64));
     const safeToken = String(token || '').trim().replace(/[\s\uFEFF\u200B-\u200D]/g, '');
     const url = API_BASE + '/public/' + encodeURIComponent(safeToken) + (qs.toString() ? '?'+qs.toString() : '');
     const r = await fetch(url, { credentials:'include', headers: authHeaders() });
@@ -950,6 +1036,34 @@ const RealAPI = {
     const r = await fetch(API_BASE+'/forgot/reset', { method:'POST',
       headers: withHeaders(), body: JSON.stringify({ resetToken, newPassword }) });
     return safeJson(r);
+  },
+  async submitFeedback(content, contact){
+    const r = await fetch(API_BASE+'/feedback', { method:'POST', credentials:'include',
+      headers: withHeaders(), body: JSON.stringify({ content, contact }) });
+    return safeJson(r);
+  },
+  async myFeedback(){
+    const r = await fetch(API_BASE+'/feedback/mine', { credentials:'include', headers: authHeaders() });
+    return safeJson(r);
+  },
+  async adminFeedback(){
+    const r = await fetch(API_BASE+'/admin/feedback', { credentials:'include', headers: authHeaders() });
+    return safeJson(r);
+  },
+  async adminFeedbackRead(id, read){
+    const r = await fetch(API_BASE+'/admin/feedback/read', { method:'POST', credentials:'include',
+      headers: withHeaders(), body: JSON.stringify({ id, read }) });
+    return safeJson(r);
+  },
+  async adminFeedbackReply(id, reply){
+    const r = await fetch(API_BASE+'/admin/feedback/reply', { method:'POST', credentials:'include',
+      headers: withHeaders(), body: JSON.stringify({ id, reply }) });
+    return safeJson(r);
+  },
+  async adminFeedbackDelete(id){
+    const r = await fetch(API_BASE+'/admin/feedback/delete', { method:'POST', credentials:'include',
+      headers: withHeaders(), body: JSON.stringify({ id }) });
+    return safeJson(r);
   }
 };
 const API = RealAPI;
@@ -962,6 +1076,27 @@ const setMsg = (t,cls='') => { const el=$('msg'); if(!el) return; el.textContent
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad = n => String(n).padStart(2,'0');
 const key = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+/* 「今天」统一按 Asia/Shanghai 计算，和后端 todayStr() 保持一致
+   （否则跨时区时会出现「写不了当天 / 当天写的祝福看不到」） */
+const TZ = 'Asia/Shanghai';
+function todayKey(){
+  try{
+    return new Intl.DateTimeFormat('sv-SE', {
+      timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(new Date());
+  }catch(e){ return key(new Date()); }
+}
+function fmtTs(sec){
+  if(!sec) return '';
+  const d = new Date(Number(sec) * 1000);
+  if(isNaN(d.getTime())) return '';
+  try{
+    return new Intl.DateTimeFormat(LANG === 'zh' ? 'zh-CN' : 'en-US', {
+      timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    }).format(d);
+  }catch(e){ return d.toISOString().slice(0, 16).replace('T', ' '); }
+}
 
 let me = LS.get('me', null), mode = 'login', cur = new Date(), editingDate = null;
 let publicToken = null, publicCur = new Date(), isPublicMode = false, curTab = 'cal';
@@ -974,7 +1109,6 @@ function toggleLang(){
   try{ localStorage.setItem(LANG_KEY, LANG); }catch(e){}
   applyI18n();
 }
-function ensureLangBtn(){ /* 已废弃：不再插入任何语言按钮 */ }
 function syncLangLinks(){
   const label = (LANG === 'zh' ? 'Switch to English' : '切换为中文');
   document.querySelectorAll('[data-langlink]').forEach(el => {
@@ -982,6 +1116,7 @@ function syncLangLinks(){
     el.onclick = toggleLang;
   });
 }
+$('btnLang').onclick = toggleLang;
 
 /* -------------------- i18n 应用 -------------------- */
 function applyI18n(){
@@ -1000,6 +1135,7 @@ function applyI18n(){
   setTxt('copyShareBtnPanel', 'btn.copyShare');
   setTxt('prevY', 'btn.prevY'); setTxt('nextY', 'btn.nextY'); setTxt('todayBtn', 'btn.today');
   setTxt('btnSave', 'btn.save'); setTxt('btnShare', 'btn.share'); setTxt('btnSearch', 'btn.search');
+  setTxt('btnFbSubmit', 'btn.fbSubmit'); setTxt('btnLang', 'lang.switch');
 
   syncLangLinks();
 
@@ -1012,6 +1148,8 @@ function applyI18n(){
     if(curTab === 'mine')     renderMine();
     if(curTab === 'received') renderReceived();
     if(curTab === 'friends')  renderFriends();
+    if(curTab === 'feedback') renderFeedback();
+    if(curTab === 'adminfb')  renderAdminFeedback();
   }
   if($('publicView') && $('publicView').style.display !== 'none' && isPublicMode) renderPublic();
 
@@ -1114,7 +1252,8 @@ $('btnSubmit').onclick = async () => {
     }
     if(!me || !me.username) me = { id:null, username, nickname: username, invite_code:null };
     LS.set('me', me);
-    if($('remember').checked) localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username, password }));
+    // 只记住账号，不再把明文密码写进 localStorage
+    if($('remember').checked) localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username }));
     else localStorage.removeItem(REMEMBER_KEY);
     await enterApp();
   }catch(e){
@@ -1133,13 +1272,12 @@ function renderWhoBox(){
     ' <button class="ghost" id="copyShareBtnTop" style="margin-left:10px;padding:4px 10px;font-size:12px;width:auto">' +
     esc(t('btn.copyShare')) + '</button>';
   const b = $('copyShareBtnTop'); if(b) b.onclick = copyShareLink;
-  ensureLangBtn('langSlotApp', 'btnLangApp');
-  const lb = $('btnLangApp'); if(lb) lb.textContent = t('lang.switch');
 }
 
 async function enterApp(){
   hide('auth'); hide('publicView'); show('app');
   renderWhoBox();
+  const at = $('tabBtnAdmin'); if(at) at.style.display = (me && me.isAdmin) ? '' : 'none';
   const ib = $('inviteBox');
   if(ib){
     ib.innerHTML = me.invite_code ? tf('inviteBox', { code: esc(me.invite_code) }) : '';
@@ -1149,6 +1287,7 @@ async function enterApp(){
   await renderMine();
   await renderReceived();
   await renderFriends();
+  await renderFeedback();
   const p = $('copyShareBtnPanel'); if(p) p.onclick = copyShareLink;
 }
 
@@ -1161,17 +1300,31 @@ function copyShareLink(){
 }
 
 /* -------------------- Tab 切换 -------------------- */
-document.querySelectorAll('.tab').forEach(tb => tb.onclick = async () => {
-  document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
-  tb.classList.add('on');
-  curTab = tb.dataset.tab;
-  ['cal','mine','received','friends'].forEach(k => hide('tab-'+k));
-  show('tab-'+curTab);
-  if(curTab === 'cal')      await renderCalendar();
-  if(curTab === 'mine')     await renderMine();
-  if(curTab === 'received') await renderReceived();
-  if(curTab === 'friends')  await renderFriends();
+const TABS = ['cal','mine','received','friends','feedback','adminfb'];
+async function switchTab(name){
+  if(name === 'adminfb' && !(me && me.isAdmin)) return;   // 非管理员不可进入
+  const el = document.querySelector('.tab[data-tab="' + name + '"]');
+  if(!el) return;
+  document.querySelectorAll('.tab').forEach(x => {
+    x.classList.remove('on'); x.setAttribute('aria-selected', 'false');
+  });
+  el.classList.add('on'); el.setAttribute('aria-selected', 'true');
+  curTab = name;
+  TABS.forEach(k => hide('tab-' + k));
+  show('tab-' + name);
+  if(name === 'cal')      await renderCalendar();
+  if(name === 'mine')     await renderMine();
+  if(name === 'received') await renderReceived();
+  if(name === 'friends')  await renderFriends();
+  if(name === 'feedback') await renderFeedback();
+  if(name === 'adminfb')  await renderAdminFeedback();
   const p = $('copyShareBtnPanel'); if(p) p.onclick = copyShareLink;
+}
+document.querySelectorAll('.tab').forEach(tb => {
+  tb.onclick = () => switchTab(tb.dataset.tab);
+  tb.onkeydown = e => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); switchTab(tb.dataset.tab); }
+  };
 });
 
 /* -------------------- 日历渲染 -------------------- */
@@ -1193,7 +1346,7 @@ async function renderCalendar(){
 
   const first = new Date(y, m, 1).getDay();
   const days  = new Date(y, m + 1, 0).getDate();
-  const today = key(new Date());
+  const today = todayKey();
   const fmap  = {};
   (data.friends || []).forEach(f => { (fmap[f.date] = fmap[f.date] || []).push(f); });
 
@@ -1243,7 +1396,7 @@ function dispDate(date){
 async function openModal(date, publicMode){
   editingDate = date;
   modalPublic = !!publicMode;
-  const viewOnly = date < key(new Date());   // 过去的日期：只读，不能再写
+  const viewOnly = date < todayKey();   // 过去的日期：只读，不能再写
   $('modalTitle').textContent = viewOnly ? t('modal.wishesOnDay')
                        : (modalPublic ? t('modal.gift') : t('modal.wish'));
   $('modalSub').textContent   = (modalPublic ? (t('modal.sentTo') + ' ' + publicToken + ' · ') : '') + dispDate(date);
@@ -1335,10 +1488,17 @@ function renderDayWishes(date, isPublic, viewOnly){
 function closeModal(){ hide('mask'); editingDate = null; modalPublic = false; $('dayWishesList').innerHTML = ''; $('dayWishesList').style.display = 'none'; }
 $('closeModal').onclick = closeModal;
 $('mask').onclick = e => { if(e.target === $('mask')) closeModal(); };
+// Esc 关闭弹窗（键盘可达）
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  const m = $('mask'), fm = $('forgotMask');
+  if(m && m.style.display === 'flex') closeModal();
+  if(fm && fm.style.display === 'flex') hideForgot();
+});
 
 $('btnSave').onclick = async () => {
   const text = $('wishText').value.trim();
-  if(!text) { setMsg('msg.needText', 'err'); $('wishMsg').textContent = t('msg.needText'); $('wishMsg').className = 'msg err'; return; }
+  if(!text) { $('wishMsg').textContent = t('msg.needText'); $('wishMsg').className = 'msg err'; return; }
   if(!editingDate) { $('wishMsg').textContent = t('msg.needDate'); $('wishMsg').className = 'msg err'; return; }
 
   let visitorName = null;
@@ -1493,11 +1653,126 @@ $('btnSearch').onclick = async () => {
 };
 $('kw').addEventListener('keydown', e => { if(e.key === 'Enter') $('btnSearch').click(); });
 
+/* -------------------- 反馈留言 -------------------- */
+function fbCard(f, isAdmin){
+  const d = document.createElement('div');
+  d.className = 'wcard fb-card' + (isAdmin && !f.is_read ? ' unread' : '');
+
+  const head = document.createElement('div');
+  head.className = 'fb-meta';
+  head.innerHTML =
+    '<span>📅 ' + esc(fmtTs(f.created_at)) + '</span>' +
+    (isAdmin ? '<span>@' + esc(f.username || '-') + '</span>' : '') +
+    (isAdmin ? '<span class="badge">' + esc(f.is_read ? t('fb.read') : t('fb.unread')) + '</span>' : '') +
+    (f.contact ? '<span>📮 ' + esc(t('fb.contact')) + '：' + esc(f.contact) + '</span>' : '');
+  d.appendChild(head);
+
+  const body = document.createElement('div');
+  body.className = 't';
+  body.textContent = f.content || '';
+  d.appendChild(body);
+
+  if(f.admin_reply){
+    const rep = document.createElement('div');
+    rep.className = 'fb-reply';
+    rep.innerHTML = '<b>🛠 ' + esc(t('btn.fbReply')) + '：</b><br>' + esc(f.admin_reply);
+    d.appendChild(rep);
+  }
+
+  if(isAdmin){
+    const acts = document.createElement('div');
+    acts.className = 'acts';
+
+    const bRead = document.createElement('button');
+    bRead.className = 'ghost';
+    bRead.textContent = f.is_read ? t('btn.fbMarkUnread') : t('btn.fbMarkRead');
+    bRead.onclick = async () => {
+      bRead.disabled = true;
+      try{ await API.adminFeedbackRead(f.id, !f.is_read); await renderAdminFeedback(); }
+      catch(e){ bRead.disabled = false; alert(trErr(e.message)); }
+    };
+
+    const bReply = document.createElement('button');
+    bReply.className = 'ghost';
+    bReply.textContent = t('btn.fbReply');
+    bReply.onclick = async () => {
+      const text = prompt(t('fb.replyTitle'), f.admin_reply || '');
+      if(text === null) return;
+      try{ await API.adminFeedbackReply(f.id, text.trim()); await renderAdminFeedback(); }
+      catch(e){ alert(trErr(e.message)); }
+    };
+
+    const bDel = document.createElement('button');
+    bDel.className = 'ghost';
+    bDel.textContent = t('btn.fbDel');
+    bDel.onclick = async () => {
+      if(!confirm(t('fb.delConfirm'))) return;
+      try{ await API.adminFeedbackDelete(f.id); await renderAdminFeedback(); }
+      catch(e){ alert(trErr(e.message)); }
+    };
+
+    acts.appendChild(bRead); acts.appendChild(bReply); acts.appendChild(bDel);
+    d.appendChild(acts);
+  }
+  return d;
+}
+
+async function renderFeedback(){
+  const box = $('myFbList');
+  if(!box) return;
+  box.innerHTML = '<div class="empty2">' + esc(t('loading')) + '</div>';
+  try{
+    const data = await API.myFeedback();
+    const list = (data && data.list) || [];
+    if(!list.length){ box.innerHTML = '<div class="empty2">' + esc(t('fb.empty')) + '</div>'; return; }
+    box.innerHTML = '';
+    list.forEach(f => box.appendChild(fbCard(f, false)));
+  }catch(e){ box.innerHTML = '<div class="empty2">' + esc(t('msg.loadFail')) + '：' + esc(trErr(e.message)) + '</div>'; }
+}
+
+async function renderAdminFeedback(){
+  const box = $('adminFbList');
+  if(!box || !(me && me.isAdmin)) return;
+  box.innerHTML = '<div class="empty2">' + esc(t('loading')) + '</div>';
+  try{
+    const data = await API.adminFeedback();
+    const list = (data && data.list) || [];
+    const badge = $('fbUnread');
+    if(badge){
+      if(data && data.unread){ badge.textContent = tf('fb.unreadCount', { n: data.unread }); badge.style.display = ''; }
+      else badge.style.display = 'none';
+    }
+    if(!list.length){ box.innerHTML = '<div class="empty2">' + esc(t('fb.adminEmpty')) + '</div>'; return; }
+    box.innerHTML = '';
+    list.forEach(f => box.appendChild(fbCard(f, true)));
+  }catch(e){ box.innerHTML = '<div class="empty2">' + esc(t('msg.loadFail')) + '：' + esc(trErr(e.message)) + '</div>'; }
+}
+
+$('btnFbSubmit').onclick = async () => {
+  const msg = $('fbMsg');
+  const content = $('fbContent').value.trim();
+  const contact = $('fbContact').value.trim();
+  if(!content){ msg.textContent = t('fb.needContent'); msg.className = 'msg err'; return; }
+  $('btnFbSubmit').disabled = true;
+  try{
+    await API.submitFeedback(content, contact);
+    $('fbContent').value = ''; $('fbContact').value = '';
+    msg.textContent = t('fb.submitted'); msg.className = 'msg ok';
+    await renderFeedback();
+  }catch(e){
+    msg.textContent = trErr((e && e.message) ? e.message : '网络异常，请重试');
+    msg.className = 'msg err';
+  }
+  $('btnFbSubmit').disabled = false;
+};
+
 /* -------------------- 退出 -------------------- */
-$('btnLogout').onclick = () => {
+$('btnLogout').onclick = async () => {
+  try{ await API.logout(); }catch(e){}            // 同时清掉服务端 HttpOnly Cookie
   localStorage.removeItem(ME_KEY); localStorage.removeItem(TOKEN_KEY); me = null;
   hide('app'); hide('publicView'); show('auth');
-  ensureLangBtn('langBarAuth', 'btnLangAuth');
+  const at = $('tabBtnAdmin'); if(at) at.style.display = 'none';
+  cur = new Date(); curTab = 'cal';
   $('password').value = ''; $('confirm').value = ''; setMode('login');
 };
 
@@ -1621,7 +1896,7 @@ function renderPublicCalendar(data){
   const y = publicCur.getFullYear(), m = publicCur.getMonth();
   const first = new Date(y, m, 1).getDay();
   const days  = new Date(y, m + 1, 0).getDate();
-  const today = key(new Date());
+  const today = todayKey();
   const dayMap = {};
   (data.list || []).forEach(w => { (dayMap[w.date] = dayMap[w.date] || []).push(w); });
 
@@ -1650,7 +1925,7 @@ function renderPublicCalendar(data){
     '<div class="panel" style="margin-bottom:14px">' +
       '<div class="calhead">' +
         '<div>' +
-          '<h2 style="font-size:17px">🎁 ' + esc(data.owner || '好友') + esc(t('public.owner')) + '</h2>' +
+          '<h2 style="font-size:17px">🎁 ' + esc(data.owner || t('public.friendFallback')) + esc(t('public.owner')) + '</h2>' +
           '<div class="tip">' + t('public.tip') + '</div>' + visitorTip +
         '</div>' +
         '<div class="nav">' +
@@ -1679,11 +1954,11 @@ function renderPublicCalendar(data){
     : '') +
     '<div class="foot" style="margin-top:24px">' + esc(t('public.foot1')) +
       ' <a href="' + esc(SHARE_BASE) + '" style="color:var(--pri)">' + esc(t('public.foot2')) + '</a><br>' +
-      '© 2026 · ' + (LANG === 'zh' ? '用 ❤ 手搓的祝福日历' : 'Made with ❤') +
+      '© 2026 · ' + (LANG === 'zh' ? '用 ❤ 手搓的祝福日历' : 'Made with ❤') + '<br>' +
+      '<a class="langlink" data-langlink href="javascript:void(0)"></a>' +
     '</div>';
 
-  ensureLangBtn('langBarPublic', 'btnLangPublic');
-  const lp = $('btnLangPublic'); if(lp){ lp.style.cssText = 'position:fixed;top:12px;right:12px;z-index:60'; lp.textContent = t('lang.switch'); }
+  syncLangLinks();
 
   $('pubPrevY').onclick  = async () => { publicCur.setFullYear(publicCur.getFullYear() - 1); await renderPublic(); };
   $('pubNextY').onclick  = async () => { publicCur.setFullYear(publicCur.getFullYear() + 1); await renderPublic(); };
@@ -1698,7 +1973,6 @@ function renderPublicCalendar(data){
 
 async function renderPublic(){
   hide('auth'); hide('app'); show('publicView');
-  show('langBarPublic');
   isPublicMode = true;
   const vName = !me ? LS.get(VISITOR_KEY, '') : '';
   try{
@@ -1719,29 +1993,45 @@ async function renderPublic(){
 }
 
 /* -------------------- 启动 -------------------- */
+function prefillRemembered(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(REMEMBER_KEY) || 'null');
+    if(saved && saved.username){
+      $('username').value = saved.username;
+      $('remember').checked = true;
+      $('password').focus();
+    }
+  }catch(e){}
+}
+
 (async function init(){
   applyI18n();
   Snow.init();
-  ensureLangBtn('langBarAuth', 'btnLangAuth');
+
+  // 先让服务端确认 token 是否仍然有效（过期 / 改密码后会失效），不再盲信 localStorage
+  me = null;
+  if(localStorage.getItem(TOKEN_KEY)){
+    try{
+      const u = await API.me();
+      me = {
+        id: u.id != null ? String(u.id) : null, username: u.username,
+        nickname: u.nickname || u.username, invite_code: u.invite_code || null,
+        isAdmin: !!u.isAdmin,
+      };
+      LS.set('me', me);
+    }catch(e){
+      localStorage.removeItem(TOKEN_KEY); LS.set('me', null);
+    }
+  } else {
+    LS.set('me', null);
+  }
 
   const p = (new URLSearchParams(location.search).get('w') || '').replace(/[\s\uFEFF\u200B-\u200D\u0000-\u001F]/g, '').trim();
   if(p){ publicToken = p; isPublicMode = true; await renderPublic(); return; }
 
-  const tk = localStorage.getItem(TOKEN_KEY);
-  const cachedMe = LS.get('me', null);
-  if(tk && cachedMe && cachedMe.username){
-    me = cachedMe; setMode('login'); await enterApp(); return;
-  }
-  me = null; setMode('login');
-  try{
-    const saved = JSON.parse(localStorage.getItem(REMEMBER_KEY) || 'null');
-    if(saved && saved.username && saved.password){
-      $('username').value = saved.username;
-      $('password').value = saved.password;
-      $('remember').checked = true;
-      validateForm();
-    }
-  }catch(e){}
+  setMode('login');
+  if(me){ await enterApp(); return; }
+  prefillRemembered();
 })();
 </script>
 </body>

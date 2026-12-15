@@ -1,15 +1,22 @@
 // functions/api/[[path]].js
-// 所有 /api/* 请求都进这里。D1 通过 env.DB 访问，密钥通过 env.JWT_SECRET。
-// ✅ 最终版：清理 visitor_key / 认证区分日志 / id 校验 / 配置自检（不再把配置异常伪装成「未登录」）
+// 所有 /api/* 请求都进这里。D1 通过 env.DB 访问，密钥通过 env.JWT_SECRET，管理员密码通过 env.ADMIN_PASSWORD。
 
 const enc = new TextEncoder();
+
+/* ---------------- 日期：统一按 Asia/Shanghai 计算「今天」 ----------------
+   wishes.date 存的是 YYYY-MM-DD 文本，用 UTC 计算会导致中国时间 00:00–08:00
+   被算成前一天（当天写的祝福在「收到的祝福」里看不到、还能补写昨天）。
+   需要别的时区改 TZ_OFFSET_MIN 即可。 */
+const TZ_OFFSET_MIN = 8 * 60;
+const todayStr = (offsetMin = TZ_OFFSET_MIN) =>
+  new Date(Date.now() + offsetMin * 60000).toISOString().slice(0, 10);
 
 /* ---------------- base64 / base64url ---------------- */
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = (s) =>
   Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
-// ✅ token 专用：base64url，不含 + / =，不会被 URL / Cookie 吃掉
+// token 专用：base64url，不含 + / =，不会被 URL / Cookie 吃掉
 const b64url = (buf) =>
   btoa(String.fromCharCode(...new Uint8Array(buf)))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -21,23 +28,48 @@ const unb64url = (s) => {
 const hmacKey = async (secret) =>
   crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 
-/* ---------------- 密码哈希 ---------------- */
-async function hashPw(password, salt = crypto.getRandomValues(new Uint8Array(16))) {
+/* ---------------- 密码哈希 ----------------
+   新格式 `迭代次数.base64(salt).base64(hash)`，兼容旧的 `salt:hash`（10 万次）。
+   迭代次数写进哈希里，以后可以只调这个常量而不用迁移数据（旧密码仍能验证）。
+   注意：Pages Functions 免费版 CPU 预算较紧，这里取 15 万作为折中值。 */
+const PBKDF2_ITER = 150000;
+const PBKDF2_ITER_MIN = 100000;
+
+async function hashPw(password, salt = crypto.getRandomValues(new Uint8Array(16)), iter = PBKDF2_ITER) {
   const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
-    await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']), 256);
-  return b64(salt) + ':' + b64(bits);
+    { name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' },
+    await crypto.subtle.importKey('raw', enc.encode(String(password)), 'PBKDF2', false, ['deriveBits']), 256);
+  return iter + '.' + b64(salt) + '.' + b64(bits);
 }
-const verifyPw = async (password, stored) => {
-  if (!stored || !String(stored).includes(':')) return false;
-  const [s, h] = String(stored).split(':');
-  const check = await hashPw(password, unb64(s));
-  return check.split(':')[1] === h;
+
+// 定长比较，避免通过响应时间猜哈希
+const safeEqual = (a, b) => {
+  const x = String(a == null ? '' : a), y = String(b == null ? '' : b);
+  if (x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return diff === 0;
 };
 
-/* ---------------- Token：`<sig>.<uid>` ----------------
-   ✅ 签名用 base64url，整体只含 [A-Za-z0-9_.-]，URL / Cookie 安全
-   ⚠️ 密钥缺失时直接抛错，不再静默回落 'dev'（否则会签发一把验不过的假凭证） */
+async function verifyPw(password, stored) {
+  const parts = String(stored || '').split('.');
+  let iter, saltB64, hash;
+  if (parts.length === 3 && /^\d+$/.test(parts[0])) {
+    iter = Number(parts[0]); saltB64 = parts[1]; hash = parts[2];
+  } else {
+    // 旧格式 `salt:hash`
+    const old = String(stored || '').split(':');
+    if (old.length !== 2) return false;
+    iter = PBKDF2_ITER_MIN; saltB64 = old[0]; hash = old[1];
+  }
+  if (!(iter >= PBKDF2_ITER_MIN && iter <= 1000000)) return false;
+  try {
+    const check = await hashPw(password, unb64(saltB64), iter);
+    return safeEqual(check.split('.')[2], hash);
+  } catch { return false; }
+}
+
+/* ---------------- 配置自检 ---------------- */
 function requireSecret(env) {
   const s = env && env.JWT_SECRET;
   if (!s || String(s).trim().length < 8) {
@@ -56,42 +88,111 @@ function requireDB(env) {
   return env.DB;
 }
 
-const signToken = async (id, secret) =>
-  `${id}.${b64url(await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(String(id))))}`;
+/* ---------------- 签名 Payload ----------------
+   访问 token： u.<id>.<exp>.<pv>
+   重置 token： r.<id>.<exp>.<pv>
+   pv 是当前 password_hash 的摘要 —— 改密码后所有旧 token / 旧重置凭证自动失效。 */
+const sha256b64url = async (s) => b64url(await crypto.subtle.digest('SHA-256', enc.encode(String(s))));
+const pwTag = async (passwordHash) => (await sha256b64url(passwordHash)).slice(0, 12);
 
-const signResetToken = async (id, secret) => {
-  const exp = Math.floor(Date.now() / 1000) + 900;
-  const payload = `${id}.${exp}`;
-  const sig = b64url(await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(payload)));
-  return `${payload}.${sig}`;
-};
+const TOKEN_TTL = 2592000;   // 30 天
+const RESET_TTL = 900;       // 重置凭证 15 分钟
 
-const verifyResetToken = async (token, secret) => {
-  const t = String(token || '').trim();
-  const parts = t.split('.');
-  if (parts.length !== 3) return null;
-  const [id, exp, sig] = parts;
-  if (!/^\d+$/.test(id) || !/^\d+$/.test(exp)) return null;
-  if (Number(exp) < Math.floor(Date.now() / 1000)) return null;
-  try {
-    const ok = await crypto.subtle.verify('HMAC', await hmacKey(secret), unb64url(sig), enc.encode(id + '.' + exp));
-    return ok ? Number(id) : null;
-  } catch { return null; }
-};
-
-const verifyToken = async (token, secret) => {
+async function signPayload(payload, secret) {
+  return payload + '.' + b64url(await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(payload)));
+}
+async function verifyPayload(token, secret) {
   const t = String(token || '').trim();
   const i = t.lastIndexOf('.');
-  if (i < 1) return false;
-  const id = t.slice(0, i), sig = t.slice(i + 1);
-  if (!/^\d+$/.test(id) || !sig) return false;          // ✅ id 必须纯数字，杜绝脏值进 SQL
+  if (i < 1) return null;
+  const payload = t.slice(0, i), sig = t.slice(i + 1);
+  if (!payload || !sig) return null;
   try {
-    return await crypto.subtle.verify('HMAC', await hmacKey(secret), unb64url(sig), enc.encode(id));
-  } catch { return false; }
-};
+    const ok = await crypto.subtle.verify('HMAC', await hmacKey(secret), unb64url(sig), enc.encode(payload));
+    return ok ? payload : null;
+  } catch { return null; }
+}
 
-const genCode = () => Math.random().toString(36).slice(2, 10).toUpperCase();
+async function signToken(user, secret) {
+  const exp = Math.floor(Date.now() / 1000) + TOKEN_TTL;
+  const pv = await pwTag(user.password_hash);
+  return signPayload('u.' + user.id + '.' + exp + '.' + pv, secret);
+}
+async function signResetToken(user, secret) {
+  const exp = Math.floor(Date.now() / 1000) + RESET_TTL;
+  const pv = await pwTag(user.password_hash);
+  return signPayload('r.' + user.id + '.' + exp + '.' + pv, secret);
+}
+
+async function readPayload(token, secret, kind) {
+  const payload = await verifyPayload(token, secret);
+  if (!payload) return null;
+  const parts = payload.split('.');
+  if (parts.length !== 4) return null;
+  const [k, id, exp, pv] = parts;
+  if (k !== kind || !/^\d+$/.test(id) || !/^\d+$/.test(exp) || !pv) return null;
+  if (Number(exp) < Math.floor(Date.now() / 1000)) return null;
+  return { id: Number(id), pv };
+}
+
+/* ---------------- 邀请码 ---------------- */
+const genInviteCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)))
+  .map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();   // 10 位十六进制
+
+async function uniqueInviteCode(DB) {
+  for (let i = 0; i < 5; i++) {
+    const code = genInviteCode();
+    const hit = await DB.prepare('select 1 from users where invite_code=?').bind(code).first();
+    if (!hit) return code;
+  }
+  return genInviteCode();
+}
+
 const MAX_WISH = 2000;   // 祝福长度上限，防写爆 D1
+
+/* ---------------- 限流（进程内，够挡住简单的爆破/刷屏；多实例下非全局精确） ---------------- */
+const RL = new Map();
+function rateLimit(key, limit, windowMs) {
+  const now = Date.now();
+  if (RL.size > 5000) RL.clear();
+  const rec = RL.get(key);
+  if (!rec || rec.reset <= now) { RL.set(key, { n: 1, reset: now + windowMs }); return true; }
+  if (rec.n >= limit) return false;
+  rec.n++;
+  return true;
+}
+const ipOf = (req) => (
+  req.headers.get('cf-connecting-ip')
+  || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim()
+  || 'unknown'
+);
+
+/* ---------------- 管理员（唯一：username === admin） ----------------
+   不再内置默认密码：只有配置了 ADMIN_PASSWORD 才会自动建号。 */
+const ADMIN_USERNAME = 'admin';
+const isAdminUser = (u) => !!(u && u.username === ADMIN_USERNAME);
+
+let adminChecked = false;          // 每个 isolate 只检查一次，避免每个请求都查库
+async function ensureAdmin(env) {
+  if (adminChecked) return;
+  adminChecked = true;
+  try {
+    const pwd = env && env.ADMIN_PASSWORD;
+    if (!pwd || String(pwd).length < 6) {
+      console.log('[admin] 未配置 ADMIN_PASSWORD，跳过管理员初始化');
+      return;
+    }
+    const db = requireDB(env);
+    const row = await db.prepare('select id from users where username=?').bind(ADMIN_USERNAME).first();
+    if (row) return;
+    await db.prepare(
+      'insert into users (username,password_hash,nickname,invite_code,security_q,security_a_hash) values (?,?,?,?,?,?)'
+    ).bind(ADMIN_USERNAME, await hashPw(String(pwd)), ADMIN_USERNAME, await uniqueInviteCode(db), null, null).run();
+    console.log('[admin] 已创建管理员账号');
+  } catch (e) {
+    console.log('[admin] ensureAdmin skipped:', e && e.message ? e.message : e);
+  }
+}
 
 /* ---------------- 安全 JSON 返回 ---------------- */
 function json(data, statusOrInit = 200, init = {}) {
@@ -106,6 +207,8 @@ function json(data, statusOrInit = 200, init = {}) {
 
   const headers = new Headers(opts.headers || {});
   if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json; charset=utf-8');
+  headers.set('Cache-Control', 'no-store');
+  headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Access-Control-Allow-Origin', '*');
   headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   return new Response(JSON.stringify(data ?? {}), { status, headers });
@@ -116,46 +219,53 @@ const err = (status, msg, extra) =>
 const getCookie = (req, name) =>
   (req.headers.get('cookie') || '').split('; ').find(c => c.startsWith(name + '='))?.split('=')[1];
 
+function tokenCookie(token, url, maxAge) {
+  const secure = (url && url.protocol === 'https:') ? '; Secure' : '';
+  return `token=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}${secure}`;
+}
+
 /* ✅ 返回：{ user } 正常 / null 未登录 / { misconfig: true } 配置异常（调用方回 500，不伪装成 401） */
 async function me(req, env) {
   const token = getCookie(req, 'token')
     || (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
 
-  if (!token) {
-    console.log('[auth] no token');
-    return null;
-  }
+  if (!token) return null;
 
-  let secret;
+  let secret, db;
   try { secret = requireSecret(env); }
   catch (e) { console.log('[auth] misconfig:', e.message); return { misconfig: e.message }; }
-
-  let db;
   try { db = requireDB(env); }
   catch (e) { console.log('[auth] misconfig:', e.message); return { misconfig: e.message }; }
 
-  if (!(await verifyToken(token, secret))) {
-    console.log('[auth] verify FAILED | secretSet=' + !!env.JWT_SECRET +
-                ' | tokenHead=' + token.slice(0, 24));
-    return null;
-  }
-
-  const id = token.slice(0, token.lastIndexOf('.'));
-  if (!/^\d+$/.test(id)) {
-    console.log('[auth] bad id in token:', id);
+  const t = await readPayload(token, secret, 'u');
+  if (!t) {
+    console.log('[auth] token 无效或已过期');
     return null;
   }
 
   try {
-    const row = await db.prepare('select id, username, nickname, invite_code from users where id=?')
-      .bind(id).first();
-    if (!row) console.log('[auth] user not found, id=', id);
-    return row || null;
+    const row = await db.prepare(
+      'select id,username,nickname,invite_code,password_hash from users where id=?'
+    ).bind(t.id).first();
+    if (!row) { console.log('[auth] user not found, id=', t.id); return null; }
+    if (!safeEqual(await pwTag(row.password_hash), t.pv)) {
+      console.log('[auth] token 已失效（密码已修改）, id=', t.id);
+      return null;
+    }
+    return {
+      id: row.id, username: row.username, nickname: row.nickname,
+      invite_code: row.invite_code, isAdmin: isAdminUser(row),
+    };
   } catch (e) {
     console.log('[auth] db error:', e && e.message ? e.message : e);
     return { misconfig: 'D1 查询失败: ' + (e && e.message ? e.message : 'unknown') };
   }
 }
+
+const publicUser = (row, extra) => Object.assign({
+  id: row.id, username: row.username, nickname: row.nickname,
+  invite_code: row.invite_code, isAdmin: isAdminUser(row),
+}, extra || {});
 
 /* ---------------- 主路由 ---------------- */
 async function handle(context) {
@@ -182,11 +292,24 @@ async function handle(context) {
   if (auth && auth.misconfig) return err(500, auth.misconfig);
   const user = auth && !auth.misconfig ? auth : null;
 
+  // 自动确保管理员账号存在（幂等；只在配置了 ADMIN_PASSWORD 时生效）
+  await ensureAdmin(env);
+
+  /* ---- 退出登录：清掉 HttpOnly Cookie ---- */
+  if (p === '/logout') {
+    return json({ ok: true }, { headers: { 'Set-Cookie': tokenCookie('', url, 0) } });
+  }
+
   /* ---- 注册（支持邀请码自动加好友） ---- */
   if (p === '/register' && req.method === 'POST') {
+    if (!rateLimit('reg:' + ipOf(req), 10, 3600 * 1000)) return err(429, '注册太频繁，请稍后再试');
+
     const { username, password, nickname, inviteCode, securityQ, securityA } = body;
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(username || '')) return err(400, '账号需 3–20 位字母/数字/下划线');
+    // 管理员账号只允许由 ADMIN_PASSWORD 初始化，不能被抢注
+    if (String(username).toLowerCase() === ADMIN_USERNAME) return err(409, '该账号名已被保留');
     if ((password || '').length < 6) return err(400, '密码至少 6 位');
+    const nick = String(nickname || '').trim().slice(0, 20) || username;
     // 安全问题选填：都留空则跳过；否则问题和答案必须成对填写
     const sq = (securityQ || '').trim();
     const sa = (securityA || '').trim();
@@ -210,12 +333,12 @@ async function handle(context) {
       hostId = host.id;
     }
 
-    const invite_code = genCode();
-    const secQ = sq || null;
+    const invite_code = await uniqueInviteCode(DB);
+    const pwHash = await hashPw(password);
     const secAHash = sa ? await hashPw(sa) : null;
     const r = await DB.prepare(
       'insert into users (username,password_hash,nickname,invite_code,security_q,security_a_hash) values (?,?,?,?,?,?)'
-    ).bind(username, await hashPw(password), nickname || username, invite_code, secQ, secAHash).run();
+    ).bind(username, pwHash, nick, invite_code, sq || null, secAHash).run();
 
     const uid = r.meta && r.meta.last_row_id;
     if (!uid) return err(500, '建号失败，请重试');
@@ -227,15 +350,18 @@ async function handle(context) {
       ]);
     }
 
-    const token = await signToken(uid, requireSecret(env));
+    const token = await signToken({ id: uid, password_hash: pwHash }, requireSecret(env));
     return json(
-      { ok: true, token, user: { id: uid, username, nickname: nickname || username, invite_code } },
-      { headers: { 'Set-Cookie': `token=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000` } }
+      { ok: true, token, user: publicUser({ id: uid, username, nickname: nick, invite_code }) },
+      { headers: { 'Set-Cookie': tokenCookie(token, url, TOKEN_TTL) } }
     );
   }
 
   /* ---- 登录 ---- */
   if (p === '/login' && req.method === 'POST') {
+    if (!rateLimit('login:' + ipOf(req) + ':' + String(body.username || ''), 20, 10 * 60 * 1000))
+      return err(429, '尝试太频繁，请 10 分钟后再试');
+
     const { username, password } = body;
     const DB = requireDB(env);
     const row = await DB.prepare(
@@ -243,10 +369,10 @@ async function handle(context) {
     ).bind(username).first();
     if (!row || !(await verifyPw(password || '', row.password_hash))) return err(401, '账号或密码不对');
 
-    const token = await signToken(row.id, requireSecret(env));
+    const token = await signToken(row, requireSecret(env));
     return json(
-      { ok: true, token, user: { id: row.id, username: row.username, nickname: row.nickname, invite_code: row.invite_code } },
-      { headers: { 'Set-Cookie': `token=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000` } }
+      { ok: true, token, user: publicUser(row) },
+      { headers: { 'Set-Cookie': tokenCookie(token, url, TOKEN_TTL) } }
     );
   }
 
@@ -262,8 +388,7 @@ async function handle(context) {
     return json({ id: u.id, nickname: u.nickname, username: u.username, wishCount: (c && c.n) || 0 });
   }
 
-  /* ---- 公开页（免登录，好友写给主人）
-     ✅ 已彻底移除 visitor_key，完全兼容现有 wishes 表结构，无需任何 alter table ---- */
+  /* ---- 公开页（免登录，好友写给主人） ---- */
   if (p.startsWith('/public/')) {
     const code = (p.split('/')[2] || '').trim();
     if (!code) return err(400, '链接无效');
@@ -274,10 +399,11 @@ async function handle(context) {
 
     // POST —— 写祝福
     if (req.method === 'POST') {
+      if (!rateLimit('pubw:' + ipOf(req), 30, 3600 * 1000)) return err(429, '写得太快啦，歇一会儿再来');
+
       const { date, text, visitorName } = body;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return err(400, '日期参数不对');
-      const today = new Date().toISOString().slice(0, 10);
-      if (date < today) return err(400, '不能写过去的日期');
+      if (date < todayStr()) return err(400, '不能写过去的日期');
       const trimmedText = String(text || '').trim();
       if (!trimmedText) return err(400, '写点什么再发送吧');
       if (trimmedText.length > MAX_WISH) return err(400, `祝福太长啦（最多 ${MAX_WISH} 字）`);
@@ -288,20 +414,17 @@ async function handle(context) {
           'on conflict(from_id,to_id,date) do update set text=excluded.text, created_at=unixepoch()'
         ).bind(user.id, u.id, null, date, trimmedText, 'bless').run();
       } else {
-        const name = (visitorName || '').trim();
+        const name = String(visitorName || '').trim().slice(0, 20);
         if (!name) return err(400, '请填写你的昵称');
-        const vname = name.slice(0, 20);
-        // 同一昵称同一天只留一条，重复写则覆盖
-        const ex = await DB.prepare(
-          'select id from wishes where to_id=? and date=? and from_name=?'
-        ).bind(u.id, date, vname).first();
-        if (ex) {
-          await DB.prepare('update wishes set text=?, created_at=unixepoch() where id=?')
-            .bind(trimmedText, ex.id).run();
-        } else {
+        // ⚠️ 不再按「昵称 + 日期」覆盖已有记录（那样任何人都能改掉别人的留言）。
+        //    完全相同的昵称 + 日期 + 内容视为重复提交，直接返回成功。
+        const dup = await DB.prepare(
+          'select id from wishes where to_id=? and date=? and from_name=? and text=?'
+        ).bind(u.id, date, name, trimmedText).first();
+        if (!dup) {
           await DB.prepare(
             'insert into wishes (from_id,to_id,from_name,date,text,wish_type) values (?,?,?,?,?,?)'
-          ).bind(null, u.id, vname, date, trimmedText, 'bless').run();
+          ).bind(null, u.id, name, date, trimmedText, 'bless').run();
         }
       }
       return json({ ok: true });
@@ -313,53 +436,44 @@ async function handle(context) {
       const m = parseInt(url.searchParams.get('month') || '0', 10);
       const pre = (y && m >= 1 && m <= 12) ? `${y}-${String(m).padStart(2, '0')}%` : null;
 
+      // 一次 join 取到登录用户昵称，避免逐条查 users（N+1）
+      const base = 'select w.id,w.date,w.text,w.from_id,w.from_name,w.wish_type,u.nickname ' +
+        'from wishes w left join users u on u.id=w.from_id where w.to_id=?';
       let sql, params;
       if (user) {
-        sql = pre
-          ? 'select id,date,text,from_id,from_name,wish_type from wishes where to_id=? and from_id=? and date like ? order by date'
-          : 'select id,date,text,from_id,from_name,wish_type from wishes where to_id=? and from_id=? order by date';
-        params = pre ? [u.id, user.id, pre] : [u.id, user.id];
+        sql = base + ' and w.from_id=?';
+        params = [u.id, user.id];
       } else {
         const visitorName = (url.searchParams.get('visitorName') || '').trim();
         if (!visitorName) {
           return json({ owner: u.nickname || u.username, username: u.username, list: [] });
         }
-        sql = pre
-          ? 'select id,date,text,from_id,from_name,wish_type from wishes where to_id=? and from_name=? and date like ? order by date'
-          : 'select id,date,text,from_id,from_name,wish_type from wishes where to_id=? and from_name=? order by date';
-        params = pre ? [u.id, visitorName.slice(0, 20), pre] : [u.id, visitorName.slice(0, 20)];
+        sql = base + ' and w.from_name=?';
+        params = [u.id, visitorName.slice(0, 20)];
       }
+      if (pre) { sql += ' and w.date like ?'; params.push(pre); }
+      sql += ' order by w.date limit 500';
 
       const r = await DB.prepare(sql).bind(...params).all();
-      const names = {}, results = [];
-      for (const w of (r.results || [])) {
-        let fromName = w.from_name || null;
-        if (!fromName && w.from_id != null) {
-          if (!names[w.from_id]) {
-            names[w.from_id] = (await DB.prepare('select nickname from users where id=?')
-              .bind(w.from_id).first())?.nickname || null;
-          }
-          fromName = names[w.from_id];
-        }
-        results.push({
-          id: w.id, date: w.date, text: w.text,
-          fromId: w.from_id, fromName: fromName || '匿名', type: w.wish_type,
-        });
-      }
+      const results = (r.results || []).map(w => ({
+        id: w.id, date: w.date, text: w.text,
+        fromId: w.from_id, fromName: w.from_name || w.nickname || '匿名', type: w.wish_type,
+      }));
       return json({ owner: u.nickname || u.username, username: u.username, list: results });
     }
 
     return err(405, 'method not allowed');
   }
 
-  // ✅ 登录态自检：前端可用它判断 token 是否真被认可，而不是靠业务 401 猜
+  // ✅ 登录态自检：前端启动时用它判断 token 是否真被认可
   if (p === '/me') {
     if (!user) return err(401, '未登录');
-    return json({ id: user.id, username: user.username, nickname: user.nickname, invite_code: user.invite_code });
+    return json(publicUser(user));
   }
 
   /* ---- 忘记密码三步（免登录） ---- */
   if (p === '/forgot/ask' && req.method === 'POST') {
+    if (!rateLimit('fga:' + ipOf(req), 20, 10 * 60 * 1000)) return err(429, '尝试太频繁，请稍后再试');
     const { username } = body;
     if (!username) return err(400, '请填写账号');
     const DB = requireDB(env);
@@ -370,15 +484,19 @@ async function handle(context) {
   }
 
   if (p === '/forgot/verify' && req.method === 'POST') {
+    if (!rateLimit('fgv:' + ipOf(req) + ':' + String(body.username || ''), 5, 10 * 60 * 1000))
+      return err(429, '答案错误次数过多，请 10 分钟后再试');
+
     const { username, securityA } = body;
     if (!username) return err(400, '请填写账号');
     const DB = requireDB(env);
-    const row = await DB.prepare('select id, security_a_hash from users where username=?').bind(username).first();
+    const row = await DB.prepare('select id, password_hash, security_a_hash from users where username=?')
+      .bind(username).first();
     if (!row) return err(404, '用户不存在');
     if (!row.security_a_hash) return err(400, '该账号未设置安全问题');
     if (!(await verifyPw(String(securityA || '').trim(), row.security_a_hash)))
       return err(401, '安全答案不对');
-    const token = await signResetToken(row.id, requireSecret(env));
+    const token = await signResetToken(row, requireSecret(env));
     return json({ ok: true, resetToken: token });
   }
 
@@ -387,10 +505,17 @@ async function handle(context) {
     if (!resetToken) return err(400, '缺少重置凭证');
     if ((newPassword || '').length < 6) return err(400, '密码至少 6 位');
     const secret = requireSecret(env);
-    const uid = await verifyResetToken(resetToken, secret);
-    if (!uid) return err(400, '重置凭证无效或已过期');
     const DB = requireDB(env);
-    await DB.prepare('update users set password_hash=? where id=?').bind(await hashPw(newPassword), uid).run();
+
+    const t = await readPayload(resetToken, secret, 'r');
+    if (!t) return err(400, '重置凭证无效或已过期');
+
+    const row = await DB.prepare('select id, password_hash from users where id=?').bind(t.id).first();
+    // pv 绑定当前密码哈希：改过密码后凭证立即作废（不可重放）
+    if (!row || !safeEqual(await pwTag(row.password_hash), t.pv))
+      return err(400, '重置凭证无效或已过期');
+
+    await DB.prepare('update users set password_hash=? where id=?').bind(await hashPw(newPassword), t.id).run();
     return json({ ok: true });
   }
 
@@ -403,7 +528,7 @@ async function handle(context) {
     if (!Number.isInteger(y) || !Number.isInteger(m) || m < 1 || m > 12) return err(400, '月份参数不对');
 
     const pre = `${y}-${String(m).padStart(2, '0')}`;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayStr();
     const mine = await env.DB.prepare(
       'select date,text,wish_type from wishes where from_id=? and date like ?'
     ).bind(user.id, pre + '%').all();
@@ -430,8 +555,7 @@ async function handle(context) {
   if (p === '/wishes' && req.method === 'POST') {
     const { date, text, toId, type } = body;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return err(400, '日期参数不对');
-    const today = new Date().toISOString().slice(0, 10);
-    if (date < today) return err(400, '不能写过去的日期');
+    if (date < todayStr()) return err(400, '不能写过去的日期');
     const trimmedText = String(text || '').trim();
     if (!trimmedText) return err(400, '写点什么再保存吧');
     if (trimmedText.length > MAX_WISH) return err(400, `祝福太长啦（最多 ${MAX_WISH} 字）`);
@@ -449,17 +573,19 @@ async function handle(context) {
     return json({ ok: true });
   }
 
+  /* ---- 删除祝福：自己写的，或别人写到自己日历上的（主人可清理访客留言） ---- */
   if (p.startsWith('/wishes/') && req.method === 'DELETE') {
     const id = parseInt(p.split('/')[2], 10);
     if (!id) return err(400, '参数不对');
-    await env.DB.prepare('delete from wishes where id=? and from_id=?').bind(id, user.id).run();
+    await env.DB.prepare('delete from wishes where id=? and (from_id=? or to_id=?)')
+      .bind(id, user.id, user.id).run();
     return json({ ok: true });
   }
 
   /* ---- 列表 ---- */
   if (p === '/wishes' && req.method === 'GET') {
     const r = await env.DB.prepare(
-      'select id,date,text,wish_type,to_id from wishes where from_id=? order by date'
+      'select id,date,text,wish_type,to_id from wishes where from_id=? order by date limit 500'
     ).bind(user.id).all();
     return json((r.results || []).map(x => ({
       id: x.id, date: x.date, text: x.text, type: x.wish_type, toId: x.to_id,
@@ -467,12 +593,12 @@ async function handle(context) {
   }
 
   if (p === '/wishes/received') {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayStr();
     // 收到的祝福：排除自己写给自己的（避免与「我写的祝福」重复展示）
     const r = await env.DB.prepare(
       'select w.id,w.date,w.text,w.wish_type,w.from_name,u.nickname from wishes w ' +
       'left join users u on u.id=w.from_id where w.to_id=? and w.date<=? ' +
-      'and (w.from_id is null or w.from_id<>?) order by w.created_at desc'
+      'and (w.from_id is null or w.from_id<>?) order by w.created_at desc limit 500'
     ).bind(user.id, today, user.id).all();
     return json((r.results || []).map(x => ({
       id: x.id, date: x.date, text: x.text, type: x.wish_type,
@@ -510,6 +636,64 @@ async function handle(context) {
       env.DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(user.id, pid),
       env.DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(pid, user.id),
     ]);
+    return json({ ok: true });
+  }
+
+  /* ---- 反馈留言板（登录用户提交 / 查看自己的） ---- */
+  if (p === '/feedback' && req.method === 'POST') {
+    if (!rateLimit('fb:' + user.id, 10, 3600 * 1000)) return err(429, '提交太频繁，请稍后再试');
+    const content = String(body.content || '').trim();
+    const contact = String(body.contact || '').trim();
+    if (!content) return err(400, '反馈内容不能为空');
+    if (content.length > 2000) return err(400, '反馈内容不超过 2000 字');
+    if (contact.length > 200) return err(400, '联系方式不超过 200 字');
+    await env.DB.prepare(
+      'insert into feedback (user_id, username, contact, content) values (?,?,?,?)'
+    ).bind(user.id, user.username, contact || null, content).run();
+    return json({ ok: true });
+  }
+
+  if (p === '/feedback/mine') {
+    const r = await env.DB.prepare(
+      'select id, content, contact, is_read, admin_reply, created_at from feedback where user_id=? order by id desc limit 100'
+    ).bind(user.id).all();
+    return json({ list: r.results || [] });
+  }
+
+  /* ---- 反馈管理（仅管理员 admin） ---- */
+  if (p === '/admin/feedback') {
+    if (!isAdminUser(user)) return err(403, '无权限');
+    const r = await env.DB.prepare(
+      'select id, user_id, username, contact, content, is_read, admin_reply, created_at from feedback order by id desc limit 300'
+    ).all();
+    const list = r.results || [];
+    const unread = list.filter(x => !x.is_read).length;
+    return json({ list, unread });
+  }
+
+  if (p === '/admin/feedback/read' && req.method === 'POST') {
+    if (!isAdminUser(user)) return err(403, '无权限');
+    const id = parseInt(body.id, 10);
+    if (!id) return err(400, '参数不对');
+    await env.DB.prepare('update feedback set is_read=? where id=?').bind(body.read === false ? 0 : 1, id).run();
+    return json({ ok: true });
+  }
+
+  if (p === '/admin/feedback/reply' && req.method === 'POST') {
+    if (!isAdminUser(user)) return err(403, '无权限');
+    const id = parseInt(body.id, 10);
+    const reply = String(body.reply || '').trim();
+    if (!id) return err(400, '参数不对');
+    if (reply.length > 2000) return err(400, '回复不超过 2000 字');
+    await env.DB.prepare('update feedback set admin_reply=?, is_read=1 where id=?').bind(reply || null, id).run();
+    return json({ ok: true });
+  }
+
+  if (p === '/admin/feedback/delete' && req.method === 'POST') {
+    if (!isAdminUser(user)) return err(403, '无权限');
+    const id = parseInt(body.id, 10);
+    if (!id) return err(400, '参数不对');
+    await env.DB.prepare('delete from feedback where id=?').bind(id).run();
     return json({ ok: true });
   }
 

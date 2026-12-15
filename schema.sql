@@ -1,0 +1,52 @@
+-- 圣诞祝福日历 · Cloudflare D1 建表脚本
+-- 用法（首次部署 / 换新库时执行一次）：
+--   wrangler d1 execute wish-db --remote --file=./schema.sql
+-- 如果库里已有重复的 (from_id,to_id,date) 记录，先清理再建唯一索引，否则会报错。
+
+CREATE TABLE IF NOT EXISTS users (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  username        TEXT    NOT NULL UNIQUE,
+  password_hash   TEXT    NOT NULL,
+  nickname        TEXT,
+  invite_code     TEXT    UNIQUE,
+  security_q      TEXT,
+  security_a_hash TEXT,
+  created_at      INTEGER NOT NULL DEFAULT (unixepoch())
+);
+
+CREATE TABLE IF NOT EXISTS wishes (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_id    INTEGER,                      -- 访客留言时为 NULL
+  to_id      INTEGER NOT NULL,
+  from_name  TEXT,                         -- 访客昵称；登录用户为 NULL
+  date       TEXT    NOT NULL,             -- YYYY-MM-DD（按 Asia/Shanghai 计算）
+  text       TEXT    NOT NULL,
+  wish_type  TEXT    NOT NULL DEFAULT 'bless',
+  created_at INTEGER NOT NULL DEFAULT (unixepoch())
+);
+
+-- ✅ 登录用户的 upsert（on conflict(from_id,to_id,date)）依赖这个唯一索引；
+--    缺了它写入会变成重复插入而不是覆盖。
+CREATE UNIQUE INDEX IF NOT EXISTS idx_wishes_from_to_date ON wishes (from_id, to_id, date);
+CREATE INDEX        IF NOT EXISTS idx_wishes_to_date      ON wishes (to_id, date);
+CREATE INDEX        IF NOT EXISTS idx_wishes_from         ON wishes (from_id);
+
+CREATE TABLE IF NOT EXISTS friendships (
+  user_id    INTEGER NOT NULL,
+  friend_id  INTEGER NOT NULL,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+  PRIMARY KEY (user_id, friend_id)
+);
+
+CREATE TABLE IF NOT EXISTS feedback (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL,
+  username    TEXT,
+  contact     TEXT,
+  content     TEXT    NOT NULL,
+  is_read     INTEGER NOT NULL DEFAULT 0,
+  admin_reply TEXT,
+  created_at  INTEGER NOT NULL DEFAULT (unixepoch())
+);
+
+CREATE INDEX IF NOT EXISTS idx_feedback_user ON feedback (user_id);

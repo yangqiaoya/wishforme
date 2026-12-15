@@ -1,0 +1,11 @@
+# 编辑器 / IDE
+.idea/
+.vscode/
+*.iml
+
+# 本地调试产物
+.screenshots/
+.wrangler/
+.dev.vars
+node_modules/
+*.log
