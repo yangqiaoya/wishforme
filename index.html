@@ -103,6 +103,10 @@
   .day:hover{border-color:var(--gold);transform:translateY(-1px)}
   .day.blank{border:none;background:transparent;cursor:default}
   .day.today{border-color:var(--gold);border-width:2px;background:rgba(245,196,81,.08)}
+  .day.past{opacity:.35;cursor:not-allowed}
+  .day.past:hover{border-color:var(--line);transform:none}
+  .day.past.recv{opacity:.35}
+  .day.past.has{opacity:.55}
   .day .n{font-size:12px;color:var(--sub)}
   .day.has .n{color:var(--gold);font-weight:700}
   .day.recv{border:1.5px solid var(--pri);background:linear-gradient(135deg, rgba(196,30,58,.12), transparent)}
@@ -591,6 +595,7 @@ const I18N = {
     'msg.saved': '已保存', 'msg.sent': '祝福已送达 ✨',
     'msg.needText': '写点什么再保存吧', 'msg.needDate': '请先选择一个日期',
     'msg.needName': '填个昵称吧', 'msg.delConfirm': '删掉这条祝福？',
+    'msg.pastDate': '不能写过去的日期哦，请选今天或之后',
     'msg.copied': '已复制分享链接：', 'msg.copiedShort': '链接已复制',
     'msg.shareTip': '发给好友，打开就能翻看你的祝福（不能改）',
     'msg.invalidLink': '链接无效或已失效', 'msg.loadFail': '加载失败',
@@ -637,6 +642,8 @@ const I18N = {
       '账号需 3–20 位字母/数字/下划线': 'Username must be 3–20 letters, digits or underscores',
       '请填写你的昵称': 'Please enter your nickname',
       '写点什么再发送吧': 'Write something first',
+      '写点什么再保存吧': 'Write something first',
+      '不能写过去的日期': 'Cannot write a past date — pick today or later',
       '链接无效': 'Invalid link', '链接无效或已失效': 'Invalid or expired link',
       '未登录': 'Not signed in', '收件人不存在': 'Recipient not found',
       '用户不存在': 'User not found', '不能加自己': 'You cannot add yourself',
@@ -690,6 +697,7 @@ const I18N = {
     'msg.saved': 'Saved', 'msg.sent': 'Wish delivered ✨',
     'msg.needText': 'Write something first', 'msg.needDate': 'Pick a date first',
     'msg.needName': 'Please enter your nickname', 'msg.delConfirm': 'Delete this wish?',
+    'msg.pastDate': 'Cannot write a past date — pick today or later',
     'msg.copied': 'Share link copied:', 'msg.copiedShort': 'Link copied',
     'msg.shareTip': 'Share it so friends can read your wishes (read-only)',
     'msg.invalidLink': 'Invalid or expired link', 'msg.loadFail': 'Failed to load',
@@ -1142,7 +1150,8 @@ async function renderCalendar(){
     const hasMine = !!data.mine && !!data.mine[ds];
     const recvList = fmap[ds] || [];
     const hasRecv = recvList.length > 0;
-    const cls = [ hasMine ? 'has' : '', hasRecv ? 'recv' : '', ds === today ? 'today' : '' ].filter(Boolean).join(' ');
+    const isPast = ds < today;
+    const cls = [ hasMine ? 'has' : '', hasRecv ? 'recv' : '', ds === today ? 'today' : '', isPast ? 'past' : '' ].filter(Boolean).join(' ');
 
     let inner = '';
     if(hasMine) inner += '<span class="prev">'+esc(data.mine[ds])+'</span>';
@@ -1160,7 +1169,14 @@ async function renderCalendar(){
   $('calGrid').innerHTML = html;
   $('calTip').textContent = loadErr ? (t('msg.calFail') + '：' + loadErr) : '';
   $('calGrid').querySelectorAll('.day:not(.blank)').forEach(el => {
-    el.onclick = () => openModal(el.dataset.date);
+    el.onclick = () => {
+      if(el.classList.contains('past')){
+        $('calTip').textContent = t('msg.pastDate');
+        setTimeout(() => { if($('calTip')) $('calTip').textContent = loadErr ? (t('msg.calFail') + '：' + loadErr) : ''; }, 3000);
+        return;
+      }
+      openModal(el.dataset.date);
+    };
   });
 }
 $('prevM').onclick  = async () => { cur.setMonth(cur.getMonth() - 1); await renderCalendar(); };
@@ -1501,7 +1517,8 @@ function renderPublicCalendar(data){
   for(let d = 1; d <= days; d++){
     const ds = y + '-' + pad(m + 1) + '-' + pad(d);
     const items = dayMap[ds] || [];
-    gridHtml += '<div class="day ' + (items.length ? 'has' : '') + ' ' + (ds === today ? 'today' : '') + '" data-date="' + ds + '">' +
+    const isPast = ds < today;
+    gridHtml += '<div class="day ' + (items.length ? 'has' : '') + ' ' + (ds === today ? 'today' : '') + ' ' + (isPast ? 'past' : '') + '" data-date="' + ds + '">' +
       '<span class="n">' + (LANG === 'zh' ? d + ' 日' : d) + '</span>' +
       (items.length ? '<span class="dot"></span>' : '') +
       (items.length ? '<span class="prev" style="color:var(--pink)">' + esc(items[0].fromName) + ': ' + esc(items[0].text.slice(0,30)) + '</span>' : '') +
@@ -1562,7 +1579,13 @@ function renderPublicCalendar(data){
   $('pubNextM').onclick  = async () => { publicCur.setMonth(publicCur.getMonth() + 1); await renderPublic(); };
   $('pubToday').onclick  = async () => { publicCur = new Date(); await renderPublic(); };
   $('pubCalGrid').querySelectorAll('.day:not(.blank)').forEach(el => {
-    el.onclick = () => openModal(el.dataset.date, true);
+    el.onclick = () => {
+      if(el.classList.contains('past')){
+        alert(t('msg.pastDate'));
+        return;
+      }
+      openModal(el.dataset.date, true);
+    };
   });
 }
 

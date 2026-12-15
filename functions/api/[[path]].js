@@ -270,6 +270,8 @@ async function handle(context) {
     if (req.method === 'POST') {
       const { date, text, visitorName } = body;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return err(400, '日期参数不对');
+      const today = new Date().toISOString().slice(0, 10);
+      if (date < today) return err(400, '不能写过去的日期');
       const trimmedText = String(text || '').trim();
       if (!trimmedText) return err(400, '写点什么再发送吧');
       if (trimmedText.length > MAX_WISH) return err(400, `祝福太长啦（最多 ${MAX_WISH} 字）`);
@@ -395,13 +397,14 @@ async function handle(context) {
     if (!Number.isInteger(y) || !Number.isInteger(m) || m < 1 || m > 12) return err(400, '月份参数不对');
 
     const pre = `${y}-${String(m).padStart(2, '0')}`;
+    const today = new Date().toISOString().slice(0, 10);
     const mine = await env.DB.prepare(
       'select date,text,wish_type from wishes where from_id=? and date like ?'
     ).bind(user.id, pre + '%').all();
     const rec = await env.DB.prepare(
       'select w.date,w.text,w.wish_type,w.from_name,u.nickname from wishes w ' +
-      'left join users u on u.id=w.from_id where w.to_id=? and w.date like ?'
-    ).bind(user.id, pre + '%').all();
+      'left join users u on u.id=w.from_id where w.to_id=? and w.date like ? and w.date<=?'
+    ).bind(user.id, pre + '%', today).all();
 
     const recList = (rec.results || []).map(r => ({
       date: r.date, text: r.text, type: r.wish_type,
@@ -419,6 +422,8 @@ async function handle(context) {
   if (p === '/wishes' && req.method === 'POST') {
     const { date, text, toId, type } = body;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return err(400, '日期参数不对');
+    const today = new Date().toISOString().slice(0, 10);
+    if (date < today) return err(400, '不能写过去的日期');
     const trimmedText = String(text || '').trim();
     if (!trimmedText) return err(400, '写点什么再保存吧');
     if (trimmedText.length > MAX_WISH) return err(400, `祝福太长啦（最多 ${MAX_WISH} 字）`);
@@ -454,10 +459,11 @@ async function handle(context) {
   }
 
   if (p === '/wishes/received') {
+    const today = new Date().toISOString().slice(0, 10);
     const r = await env.DB.prepare(
       'select w.id,w.date,w.text,w.wish_type,w.from_name,u.nickname from wishes w ' +
-      'left join users u on u.id=w.from_id where w.to_id=? order by w.created_at desc'
-    ).bind(user.id).all();
+      'left join users u on u.id=w.from_id where w.to_id=? and w.date<=? order by w.created_at desc'
+    ).bind(user.id, today).all();
     return json((r.results || []).map(x => ({
       id: x.id, date: x.date, text: x.text, type: x.wish_type,
       fromName: x.from_name || x.nickname || '匿名',
