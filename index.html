@@ -120,6 +120,8 @@
   .day:hover{border-color:var(--gold);transform:translateY(-1px)}
   .day.blank{border:none;background:transparent;cursor:default}
   .day.today{border-color:var(--gold);border-width:2px;background:rgba(245,196,81,.08)}
+  .day .todaytag{font-size:10px;color:var(--gold);font-weight:700;line-height:1.3;
+       white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .day .n{font-size:12px;color:var(--sub)}
   .day.has .n{color:var(--gold);font-weight:700}
   .day.recv{border:1.5px solid var(--pri);background:linear-gradient(135deg, rgba(196,30,58,.12), transparent)}
@@ -354,7 +356,7 @@
       <div class="cal-tip" id="calTip"></div>
       <div class="legend">
         <span data-i18n="legend.recv"></span><span data-i18n="legend.mine"></span>
-        <span data-i18n="legend.today"></span><span data-i18n="legend.tip"></span>
+        <span data-i18n="legend.tip"></span>
       </div>
     </div>
 
@@ -657,7 +659,7 @@ const I18N = {
     'btn.addFriend': '加好友', 'btn.adding': '添加中…', 'btn.friendDone': '已是好友',
     'btn.viewWishes': '看 TA 的祝福', 'btn.del': '删除',
     'legend.recv': '🎁 收到祝福', 'legend.mine': '✍️ 我写的',
-    'legend.today': '⭐ 今天', 'legend.tip': '点任意日期写下祝福',
+    'cal.today': '⭐ 今天', 'legend.tip': '点任意日期写下祝福',
     'title.mine': '我写过的祝福', 'title.recv': '🎁 好友 / 访客写给你的祝福',
     'title.friends': '我的好友',
     'title.feedback': '反馈留言', 'title.myFeedback': '我的反馈', 'title.adminfb': '反馈管理',
@@ -804,7 +806,7 @@ const I18N = {
     'btn.addFriend': 'Add friend', 'btn.adding': 'Adding…', 'btn.friendDone': 'Friends',
     'btn.viewWishes': 'View wishes', 'btn.del': 'Delete',
     'legend.recv': '🎁 Received', 'legend.mine': '✍️ Written by me',
-    'legend.today': '⭐ Today', 'legend.tip': 'Tap any date to write',
+    'cal.today': '⭐ Today', 'legend.tip': 'Tap any date to write',
     'title.mine': 'Wishes I wrote', 'title.recv': '🎁 Wishes written for you',
     'title.friends': 'My friends',
     'title.feedback': 'Feedback', 'title.myFeedback': 'My feedback', 'title.adminfb': 'Feedback admin',
@@ -1414,6 +1416,7 @@ async function renderCalendar(){
     const cls = [ hasMine ? 'has' : '', hasRecv ? 'recv' : '', ds === today ? 'today' : '' ].filter(Boolean).join(' ');
 
     let inner = '';
+    if(ds === today) inner += '<span class="todaytag">' + esc(t('cal.today')) + '</span>';
     if(hasMine) inner += '<span class="prev">'+esc(data.mine[ds])+'</span>';
     if(hasRecv){
       const names = recvList.slice(0, 3).map(f => esc(f.ownerName)).join('、');
@@ -2016,6 +2019,7 @@ function renderPublicCalendar(data){
     const items = dayMap[ds] || [];
     gridHtml += '<div class="day ' + (items.length ? 'has' : '') + ' ' + (ds === today ? 'today' : '') + '" data-date="' + ds + '">' +
       '<span class="n">' + (LANG === 'zh' ? d + ' 日' : d) + '</span>' +
+      (ds === today ? '<span class="todaytag">' + esc(t('cal.today')) + '</span>' : '') +
       (items.length ? '<span class="dot"></span>' : '') +
       (items.length ? '<span class="prev" style="color:var(--pink)">' + esc(fromLabel(items[0])) + ': ' + esc(items[0].text.slice(0,30)) + '</span>' : '') +
       '</div>';
@@ -2048,7 +2052,7 @@ function renderPublicCalendar(data){
       '<div class="calhead"><h2 style="font-size:15px">' + esc(monthTitle(y, m)) + '</h2></div>' +
       '<div class="grid">' + t('week').map(w => '<div class="wd">'+esc(w)+'</div>').join('') + '</div>' +
       '<div class="grid" id="pubCalGrid">' + gridHtml + '</div>' +
-      '<div class="legend"><span>' + esc(t('legend.mine')) + '</span><span>' + esc(t('legend.today')) + '</span><span>' + esc(t('legend.tip')) + '</span></div>' +
+      '<div class="legend"><span>' + esc(t('legend.mine')) + '</span><span>' + esc(t('legend.tip')) + '</span></div>' +
     '</div>' +
     (data.list && data.list.length ? (
       '<div class="panel">' +
