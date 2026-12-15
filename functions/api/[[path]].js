@@ -29,17 +29,22 @@ const hmacKey = async (secret) =>
   crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 
 /* ---------------- 密码哈希 ----------------
-   新格式 `迭代次数.base64(salt).base64(hash)`，兼容旧的 `salt:hash`（10 万次）。
-   迭代次数写进哈希里，以后可以只调这个常量而不用迁移数据（旧密码仍能验证）。
-   注意：Pages Functions 免费版 CPU 预算较紧，这里取 15 万作为折中值。 */
-const PBKDF2_ITER = 150000;
+   存储格式统一为 `base64(salt):base64(hash)`，迭代 10 万次。
+   ⚠️ 实测：15 万次 PBKDF2 在 Pages Functions 上会超出 CPU 预算导致派生失败，
+   表现为「密码校验永远失败」且 ensureAdmin 静默建不出管理员，因此固定 10 万次。
+   验证时仍兼容历史格式 `迭代次数.base64(salt).base64(hash)`。 */
+const PBKDF2_ITER = 100000;
 const PBKDF2_ITER_MIN = 100000;
 
-async function hashPw(password, salt = crypto.getRandomValues(new Uint8Array(16)), iter = PBKDF2_ITER) {
+async function deriveHash(password, salt, iter) {
   const bits = await crypto.subtle.deriveBits(
     { name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' },
     await crypto.subtle.importKey('raw', enc.encode(String(password)), 'PBKDF2', false, ['deriveBits']), 256);
-  return iter + '.' + b64(salt) + '.' + b64(bits);
+  return b64(bits);
+}
+
+async function hashPw(password, salt = crypto.getRandomValues(new Uint8Array(16)), iter = PBKDF2_ITER) {
+  return b64(salt) + ':' + await deriveHash(password, salt, iter);
 }
 
 // 定长比较，避免通过响应时间猜哈希
@@ -52,21 +57,24 @@ const safeEqual = (a, b) => {
 };
 
 async function verifyPw(password, stored) {
-  const parts = String(stored || '').split('.');
+  const s = String(stored || '');
   let iter, saltB64, hash;
+  const parts = s.split('.');
   if (parts.length === 3 && /^\d+$/.test(parts[0])) {
-    iter = Number(parts[0]); saltB64 = parts[1]; hash = parts[2];
+    iter = Number(parts[0]); saltB64 = parts[1]; hash = parts[2];   // 历史格式 `iter.salt.hash`
   } else {
-    // 旧格式 `salt:hash`
-    const old = String(stored || '').split(':');
+    const old = s.split(':');                                        // 当前格式 `salt:hash`
     if (old.length !== 2) return false;
     iter = PBKDF2_ITER_MIN; saltB64 = old[0]; hash = old[1];
   }
   if (!(iter >= PBKDF2_ITER_MIN && iter <= 1000000)) return false;
   try {
-    const check = await hashPw(password, unb64(saltB64), iter);
-    return safeEqual(check.split('.')[2], hash);
-  } catch { return false; }
+    return safeEqual(await deriveHash(password, unb64(saltB64), iter), hash);
+  } catch (e) {
+    // 不再静默返回 false，否则运行时异常会被误判成「密码错误」
+    console.error('[auth] verifyPw failed:', e && e.message ? e.message : e);
+    return false;
+  }
 }
 
 /* ---------------- 配置自检 ---------------- */
