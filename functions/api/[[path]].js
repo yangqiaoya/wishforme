@@ -747,4 +747,3 @@ export async function onRequest(context) {
     return err(500, String(e && e.message ? e.message : 'server error'));
   }
 }
-
