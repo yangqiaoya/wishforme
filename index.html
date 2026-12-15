@@ -40,9 +40,23 @@
   @media (prefers-reduced-motion: reduce){ #snowLayer{display:none!important} }
 
   .wrap{max-width:1100px;margin:0 auto;position:relative;z-index:1}
-  .langlink{display:inline-block;margin-top:14px;font-size:12px;color:var(--sub);
-        cursor:pointer;text-decoration:none;opacity:.75;transition:.15s}
-  .langlink:hover{color:var(--gold);opacity:1;text-decoration:underline}
+  /* ===== 语言切换滑条（浅绿圆球 + 短椭圆轨道） ===== */
+  .langswitch{position:relative;display:inline-flex;align-items:center;justify-content:space-between;
+        box-sizing:border-box;width:56px;height:24px;padding:0 7px;border-radius:999px;cursor:pointer;
+        user-select:none;flex:0 0 auto;vertical-align:middle;
+        border:1px solid var(--line);background:rgba(255,255,255,.06);
+        transition:border-color .2s,background .2s}
+  .langswitch:hover{border-color:#34d399}
+  .langswitch:focus-visible{outline:2px solid #34d399;outline-offset:2px}
+  .langswitch .ls-label{position:relative;z-index:1;font-size:10px;font-weight:700;
+        color:var(--sub);line-height:1;transition:color .2s}
+  .langswitch .ls-ball{position:absolute;top:1px;left:1px;width:20px;height:20px;border-radius:50%;
+        background:linear-gradient(135deg,#a7f3d0,#34d399);
+        box-shadow:0 0 6px rgba(52,211,153,.55);
+        transition:left .22s cubic-bezier(.4,.1,.2,1)}
+  .langswitch[data-lang="en"] .ls-ball{left:calc(100% - 21px)}
+  .langswitch[data-lang="zh"] .ls-zh,
+  .langswitch[data-lang="en"] .ls-en{color:#063b26}
 
   /* ===== 登录 / 注册 ===== */
   .authbox{max-width:400px;margin:8vh auto;background:var(--card);
@@ -130,7 +144,6 @@
        border-radius:50%;background:var(--pri);box-shadow:0 0 4px rgba(196,30,58,.6)}
   .day .prev{font-size:10px;color:var(--txt);margin-top:auto;line-height:1.3;
        overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .legend{margin-top:12px;font-size:12px;color:var(--sub);display:flex;gap:16px;flex-wrap:wrap}
   .cal-tip{margin-top:10px;font-size:12px;color:var(--red);min-height:0}
 
   /* ===== 卡片列表 ===== */
@@ -220,7 +233,6 @@
     .day .n{font-size:11px}
     .day .dot{width:5px;height:5px;top:3px;right:3px}
     .day .prev{font-size:0;display:none}     /* 格子太小，隐藏预览文字 */
-    .legend{font-size:11px;gap:10px}
 
     /* --- 卡片列表 --- */
     .list2{grid-template-columns:1fr;gap:10px}
@@ -314,7 +326,7 @@
     <div class="switch" id="forgotRow" style="display:none"><a id="forgotLink" data-i18n="link.forgot"></a></div>
 
     <div class="demo" data-i18n-html="auth.demo"></div>
-    <div style="text-align:center"><a class="langlink" data-langlink href="javascript:void(0)">Switch to English</a></div>
+    <div style="text-align:center;margin-top:14px"><div class="langswitch" role="switch" tabindex="0" aria-checked="false" aria-label="语言 / Language"><span class="ls-label ls-zh">中</span><span class="ls-label ls-en">EN</span><span class="ls-ball"></span></div></div>
   </div>
 
   <!-- ============ 公开分享页（好友打开） ============ -->
@@ -334,7 +346,7 @@
       </div>
       <div class="topright">
         <button class="ghost" id="btnSecurity" style="width:auto;margin:0;padding:7px 12px;font-size:13px"></button>
-        <button class="ghost" id="btnLang" style="width:auto;margin:0;padding:7px 12px;font-size:13px"></button>
+        <div class="langswitch" id="btnLang" role="switch" tabindex="0" aria-checked="false" aria-label="语言 / Language"><span class="ls-label ls-zh">中</span><span class="ls-label ls-en">EN</span><span class="ls-ball"></span></div>
         <button class="ghost" id="btnLogout" style="width:auto;margin:0;padding:7px 14px;font-size:13px"></button>
       </div>
     </div>
@@ -354,10 +366,6 @@
       <div class="grid" id="wdRow"></div>
       <div class="grid" id="calGrid"></div>
       <div class="cal-tip" id="calTip"></div>
-      <div class="legend">
-        <span data-i18n="legend.recv"></span><span data-i18n="legend.mine"></span>
-        <span data-i18n="legend.tip"></span>
-      </div>
     </div>
 
     <!-- 我的祝福 -->
@@ -629,7 +637,6 @@ const Snow = (function(){
    ============================================================ */
 const I18N = {
   zh: {
-    'lang.switch': '🌐 中文 / EN',
     'app.title': '🎄 圣诞祝福日历',
     'app.subtitle': '登录或注册，和好友一起写下今年最温暖的圣诞祝福',
     'btn.login': '登 录', 'btn.register': '注 册',
@@ -658,8 +665,7 @@ const I18N = {
     'btn.save': '保 存', 'btn.share': '🔗 生成分享链接', 'btn.search': '搜索',
     'btn.addFriend': '加好友', 'btn.adding': '添加中…', 'btn.friendDone': '已是好友',
     'btn.viewWishes': '看 TA 的祝福', 'btn.del': '删除',
-    'legend.recv': '🎁 收到祝福', 'legend.mine': '✍️ 我写的',
-    'cal.today': '⭐ 今天', 'legend.tip': '点任意日期写下祝福',
+    'cal.today': '⭐ 今天',
     'title.mine': '我写过的祝福', 'title.recv': '🎁 好友 / 访客写给你的祝福',
     'title.friends': '我的好友',
     'title.feedback': '反馈留言', 'title.myFeedback': '我的反馈', 'title.adminfb': '反馈管理',
@@ -776,7 +782,6 @@ const I18N = {
     }
   },
   en: {
-    'lang.switch': '🌐 中文 / EN',
     'app.title': '🎄 Christmas Wish Calendar',
     'app.subtitle': 'Sign in to write warm wishes for your friends',
     'btn.login': 'LOG IN', 'btn.register': 'SIGN UP',
@@ -805,8 +810,7 @@ const I18N = {
     'btn.save': 'SAVE', 'btn.share': '🔗 Share link', 'btn.search': 'Search',
     'btn.addFriend': 'Add friend', 'btn.adding': 'Adding…', 'btn.friendDone': 'Friends',
     'btn.viewWishes': 'View wishes', 'btn.del': 'Delete',
-    'legend.recv': '🎁 Received', 'legend.mine': '✍️ Written by me',
-    'cal.today': '⭐ Today', 'legend.tip': 'Tap any date to write',
+    'cal.today': '⭐ Today',
     'title.mine': 'Wishes I wrote', 'title.recv': '🎁 Wishes written for you',
     'title.friends': 'My friends',
     'title.feedback': 'Feedback', 'title.myFeedback': 'My feedback', 'title.adminfb': 'Feedback admin',
@@ -1153,20 +1157,22 @@ let publicToken = null, publicCur = new Date(), isPublicMode = false, curTab = '
 let calendarData = { mine:{}, friends:[], received:{} }, publicMonthList = [];
 let secqOpen = false;   // 注册时安全问题折叠区是否展开
 
-/* -------------------- 语言切换（无按钮，仅登录页底部一个文字链接） -------------------- */
+/* -------------------- 语言切换（滑动开关：蓝色圆球左右滑动） -------------------- */
 function toggleLang(){
   LANG = (LANG === 'zh' ? 'en' : 'zh');
   try{ localStorage.setItem(LANG_KEY, LANG); }catch(e){}
   applyI18n();
 }
-function syncLangLinks(){
-  const label = (LANG === 'zh' ? 'Switch to English' : '切换为中文');
-  document.querySelectorAll('[data-langlink]').forEach(el => {
-    el.textContent = label;
+function syncLangSwitches(){
+  document.querySelectorAll('.langswitch').forEach(el => {
+    el.dataset.lang = LANG;
+    el.setAttribute('aria-checked', LANG === 'en' ? 'true' : 'false');
     el.onclick = toggleLang;
+    el.onkeydown = e => {
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggleLang(); }
+    };
   });
 }
-$('btnLang').onclick = toggleLang;
 
 /* -------------------- i18n 应用 -------------------- */
 function applyI18n(){
@@ -1185,10 +1191,10 @@ function applyI18n(){
   setTxt('copyShareBtnPanel', 'btn.copyShare');
   setTxt('prevY', 'btn.prevY'); setTxt('nextY', 'btn.nextY'); setTxt('todayBtn', 'btn.today');
   setTxt('btnSave', 'btn.save'); setTxt('btnShare', 'btn.share'); setTxt('btnSearch', 'btn.search');
-  setTxt('btnFbSubmit', 'btn.fbSubmit'); setTxt('btnLang', 'lang.switch');
+  setTxt('btnFbSubmit', 'btn.fbSubmit');
   setTxt('btnSecurity', 'btn.security');
 
-  syncLangLinks();
+  syncLangSwitches();
 
   if(!mode) setMode('login');
   if(me) renderWhoBox();
@@ -2052,7 +2058,6 @@ function renderPublicCalendar(data){
       '<div class="calhead"><h2 style="font-size:15px">' + esc(monthTitle(y, m)) + '</h2></div>' +
       '<div class="grid">' + t('week').map(w => '<div class="wd">'+esc(w)+'</div>').join('') + '</div>' +
       '<div class="grid" id="pubCalGrid">' + gridHtml + '</div>' +
-      '<div class="legend"><span>' + esc(t('legend.mine')) + '</span><span>' + esc(t('legend.tip')) + '</span></div>' +
     '</div>' +
     (data.list && data.list.length ? (
       '<div class="panel">' +
@@ -2068,10 +2073,10 @@ function renderPublicCalendar(data){
     '<div class="foot" style="margin-top:24px">' + esc(t('public.foot1')) +
       ' <a href="' + esc(SHARE_BASE) + '" style="color:var(--pri)">' + esc(t('public.foot2')) + '</a><br>' +
       '© 2026 · ' + (LANG === 'zh' ? '用 ❤ 手搓的祝福日历' : 'Made with ❤') + '<br>' +
-      '<a class="langlink" data-langlink href="javascript:void(0)"></a>' +
+      '<div style="margin-top:10px"><div class="langswitch" role="switch" tabindex="0" aria-checked="false" aria-label="语言 / Language"><span class="ls-label ls-zh">中</span><span class="ls-label ls-en">EN</span><span class="ls-ball"></span></div></div>' +
     '</div>';
 
-  syncLangLinks();
+  syncLangSwitches();
 
   $('pubPrevY').onclick  = async () => { publicCur.setFullYear(publicCur.getFullYear() - 1); await renderPublic(); };
   $('pubNextY').onclick  = async () => { publicCur.setFullYear(publicCur.getFullYear() + 1); await renderPublic(); };
@@ -2094,14 +2099,14 @@ async function renderPublic(){
       $('publicView').innerHTML = '<div class="empty2">' + esc(t('msg.invalidLink')) + '</div>' +
         '<div style="text-align:center"><button class="ghost" style="width:auto;padding:8px 18px" ' +
         'onclick="location.href=location.pathname">← ' + (LANG === 'zh' ? '回到首页' : 'Back home') + '</button></div>';
-      syncLangLinks();
+      syncLangSwitches();
       return;
     }
     publicMonthList = data.list || [];
     renderPublicCalendar(data);
   }catch(e){
     $('publicView').innerHTML = '<div class="empty2">' + esc(t('msg.loadFail')) + '：' + esc(trErr(e.message)) + '</div>';
-    syncLangLinks();
+    syncLangSwitches();
   }
 }
 
