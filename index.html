@@ -327,7 +327,7 @@
         <div class="tab" role="tab" tabindex="0" data-tab="mine" data-i18n="tab.mine"></div>
         <div class="tab" role="tab" tabindex="0" data-tab="received" data-i18n="tab.recv"></div>
         <div class="tab" role="tab" tabindex="0" data-tab="friends" data-i18n="tab.friends"></div>
-        <div class="tab" role="tab" tabindex="0" data-tab="feedback" data-i18n="tab.feedback"></div>
+        <div class="tab" role="tab" tabindex="0" id="tabBtnFeedback" data-tab="feedback" data-i18n="tab.feedback"></div>
         <div class="tab" role="tab" tabindex="0" id="tabBtnAdmin" data-tab="adminfb" style="display:none" data-i18n="tab.adminfb"></div>
       </div>
       <div class="topright">
@@ -1326,7 +1326,11 @@ function renderWhoBox(){
 async function enterApp(){
   hide('auth'); hide('publicView'); show('app');
   renderWhoBox();
-  const at = $('tabBtnAdmin'); if(at) at.style.display = (me && me.isAdmin) ? '' : 'none';
+  // 管理员不展示「反馈」入口（只收反馈、不提反馈），只保留「反馈管理」
+  const isAdmin = !!(me && me.isAdmin);
+  const at = $('tabBtnAdmin'); if(at) at.style.display = isAdmin ? '' : 'none';
+  const ft = $('tabBtnFeedback'); if(ft) ft.style.display = isAdmin ? 'none' : '';
+  if(isAdmin && curTab === 'feedback') await switchTab('adminfb');
   const ib = $('inviteBox');
   if(ib){
     ib.innerHTML = me.invite_code ? tf('inviteBox', { code: esc(me.invite_code) }) : '';
@@ -1352,6 +1356,7 @@ function copyShareLink(){
 const TABS = ['cal','mine','received','friends','feedback','adminfb'];
 async function switchTab(name){
   if(name === 'adminfb' && !(me && me.isAdmin)) return;   // 非管理员不可进入
+  if(name === 'feedback' && me && me.isAdmin) name = 'adminfb';   // 管理员只看反馈管理
   const el = document.querySelector('.tab[data-tab="' + name + '"]');
   if(!el) return;
   document.querySelectorAll('.tab').forEach(x => {
@@ -1822,6 +1827,7 @@ $('btnLogout').onclick = async () => {
   localStorage.removeItem(ME_KEY); localStorage.removeItem(TOKEN_KEY); me = null;
   hide('app'); hide('publicView'); show('auth');
   const at = $('tabBtnAdmin'); if(at) at.style.display = 'none';
+  const ft = $('tabBtnFeedback'); if(ft) ft.style.display = '';
   cur = new Date(); curTab = 'cal';
   $('password').value = ''; $('confirm').value = ''; setMode('login');
 };
