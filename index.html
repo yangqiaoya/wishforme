@@ -103,10 +103,6 @@
   .day:hover{border-color:var(--gold);transform:translateY(-1px)}
   .day.blank{border:none;background:transparent;cursor:default}
   .day.today{border-color:var(--gold);border-width:2px;background:rgba(245,196,81,.08)}
-  .day.past{opacity:.35;cursor:not-allowed}
-  .day.past:hover{border-color:var(--line);transform:none}
-  .day.past.recv{opacity:.35}
-  .day.past.has{opacity:.55}
   .day .n{font-size:12px;color:var(--sub)}
   .day.has .n{color:var(--gold);font-weight:700}
   .day.recv{border:1.5px solid var(--pri);background:linear-gradient(135deg, rgba(196,30,58,.12), transparent)}
@@ -1150,8 +1146,7 @@ async function renderCalendar(){
     const hasMine = !!data.mine && !!data.mine[ds];
     const recvList = fmap[ds] || [];
     const hasRecv = recvList.length > 0;
-    const isPast = ds < today;
-    const cls = [ hasMine ? 'has' : '', hasRecv ? 'recv' : '', ds === today ? 'today' : '', isPast ? 'past' : '' ].filter(Boolean).join(' ');
+    const cls = [ hasMine ? 'has' : '', hasRecv ? 'recv' : '', ds === today ? 'today' : '' ].filter(Boolean).join(' ');
 
     let inner = '';
     if(hasMine) inner += '<span class="prev">'+esc(data.mine[ds])+'</span>';
@@ -1170,7 +1165,7 @@ async function renderCalendar(){
   $('calTip').textContent = loadErr ? (t('msg.calFail') + '：' + loadErr) : '';
   $('calGrid').querySelectorAll('.day:not(.blank)').forEach(el => {
     el.onclick = () => {
-      if(el.classList.contains('past')){
+      if(el.dataset.date < today){
         $('calTip').textContent = t('msg.pastDate');
         setTimeout(() => { if($('calTip')) $('calTip').textContent = loadErr ? (t('msg.calFail') + '：' + loadErr) : ''; }, 3000);
         return;
@@ -1517,8 +1512,7 @@ function renderPublicCalendar(data){
   for(let d = 1; d <= days; d++){
     const ds = y + '-' + pad(m + 1) + '-' + pad(d);
     const items = dayMap[ds] || [];
-    const isPast = ds < today;
-    gridHtml += '<div class="day ' + (items.length ? 'has' : '') + ' ' + (ds === today ? 'today' : '') + ' ' + (isPast ? 'past' : '') + '" data-date="' + ds + '">' +
+    gridHtml += '<div class="day ' + (items.length ? 'has' : '') + ' ' + (ds === today ? 'today' : '') + '" data-date="' + ds + '">' +
       '<span class="n">' + (LANG === 'zh' ? d + ' 日' : d) + '</span>' +
       (items.length ? '<span class="dot"></span>' : '') +
       (items.length ? '<span class="prev" style="color:var(--pink)">' + esc(items[0].fromName) + ': ' + esc(items[0].text.slice(0,30)) + '</span>' : '') +
@@ -1580,7 +1574,7 @@ function renderPublicCalendar(data){
   $('pubToday').onclick  = async () => { publicCur = new Date(); await renderPublic(); };
   $('pubCalGrid').querySelectorAll('.day:not(.blank)').forEach(el => {
     el.onclick = () => {
-      if(el.classList.contains('past')){
+      if(el.dataset.date < today){
         alert(t('msg.pastDate'));
         return;
       }
