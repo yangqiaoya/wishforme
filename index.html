@@ -1433,7 +1433,6 @@ async function renderCalendar(){
       const more  = recvList.length > 3 ? (' 等' + recvList.length + (LANG === 'zh' ? '人' : ' more')) : '';
       inner += '<span class="prev" style="color:var(--pri)">🎁 ' + names + more + ' ' + t('wish.from') + '</span>';
     }
-    if(!hasMine && !hasRecv) inner = '<span class="prev" style="color:var(--sub)">🎄 ' + (LANG === 'zh' ? '点此写祝福' : 'Tap to write') + '</span>';
 
     html += '<div class="day ' + cls + '" data-date="' + ds + '">' +
       '<span class="n">' + (LANG === 'zh' ? d + ' 日' : d) + '</span>' +
