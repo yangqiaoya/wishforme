@@ -648,6 +648,31 @@ async function handle(context) {
     return json({ ok: true });
   }
 
+  /* ---- 安全问题：登录后补设 / 修改（忘记密码靠它重置） ---- */
+  if (p === '/security' && req.method === 'GET') {
+    const row = await env.DB.prepare('select security_q from users where id=?').bind(user.id).first();
+    return json({ hasQuestion: !!(row && row.security_q), securityQ: (row && row.security_q) || '' });
+  }
+
+  if (p === '/security' && req.method === 'POST') {
+    if (!rateLimit('sec:' + user.id, 10, 10 * 60 * 1000)) return err(429, '尝试太频繁，请稍后再试');
+
+    const { securityQ, securityA, password } = body;
+    const sq = String(securityQ || '').trim();
+    const sa = String(securityA || '').trim();
+    if (!sq || !sa) return err(400, '安全问题和答案需同时填写');
+    if (sq.length > 100) return err(400, '安全问题不超过 100 字');
+    if (sa.length > 100) return err(400, '安全答案不超过 100 字');
+    if (!password) return err(400, '请输入当前密码');
+
+    const row = await env.DB.prepare('select password_hash from users where id=?').bind(user.id).first();
+    if (!row || !(await verifyPw(String(password), row.password_hash))) return err(401, '当前密码不对');
+
+    await env.DB.prepare('update users set security_q=?, security_a_hash=? where id=?')
+      .bind(sq, await hashPw(sa), user.id).run();
+    return json({ ok: true });
+  }
+
   /* ---- 反馈留言板（登录用户提交 / 查看自己的） ---- */
   if (p === '/feedback' && req.method === 'POST') {
     if (!rateLimit('fb:' + user.id, 10, 3600 * 1000)) return err(429, '提交太频繁，请稍后再试');

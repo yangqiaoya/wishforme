@@ -331,6 +331,7 @@
         <div class="tab" role="tab" tabindex="0" id="tabBtnAdmin" data-tab="adminfb" style="display:none" data-i18n="tab.adminfb"></div>
       </div>
       <div class="topright">
+        <button class="ghost" id="btnSecurity" style="width:auto;margin:0;padding:7px 12px;font-size:13px"></button>
         <button class="ghost" id="btnLang" style="width:auto;margin:0;padding:7px 12px;font-size:13px"></button>
         <button class="ghost" id="btnLogout" style="width:auto;margin:0;padding:7px 14px;font-size:13px"></button>
       </div>
@@ -428,6 +429,24 @@
     <button id="btnSave"></button>
     <button class="ghost" id="btnShare" style="display:none"></button>
     <div class="linkbox" id="linkBox" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ============ 安全设置（登录后补设安全问题） ============ -->
+<div class="mask" id="secMask">
+  <div class="modal">
+    <span class="close" id="closeSec" role="button" tabindex="0" aria-label="Close">×</span>
+    <h3 data-i18n="sec.title"></h3>
+    <div class="sub" data-i18n="sec.sub"></div>
+    <div class="tip" id="secStatus" style="display:none"></div>
+    <label for="secQInput" data-i18n="sec.q"></label>
+    <input id="secQInput" data-i18n-ph="ph.securityQ">
+    <label for="secAInput" data-i18n="sec.a"></label>
+    <input id="secAInput" data-i18n-ph="ph.securityA">
+    <label for="secPwInput" data-i18n="sec.pw"></label>
+    <input id="secPwInput" type="password" autocomplete="current-password" data-i18n-ph="ph.password">
+    <div class="msg" id="secMsg"></div>
+    <button id="btnSecSave" data-i18n="sec.save"></button>
   </div>
 </div>
 
@@ -682,6 +701,15 @@ const I18N = {
     'alert.viewUrl': '链接已复制，打开即可翻看 TA 的祝福：\n{url}',
     'alert.shareShort': '链接已复制：\n{url}\n\n{msg.shareTip}',
     'link.forgot': '忘记密码？',
+    'btn.security': '🔐 安全设置',
+    'sec.title': '设置安全问题',
+    'sec.sub': '设置后，忘记密码时可以用它重置密码，随时可以在这里修改。',
+    'sec.q': '安全问题', 'sec.a': '安全答案', 'sec.pw': '当前密码（验证身份）',
+    'sec.save': '保存',
+    'sec.ok': '已保存，忘记密码时可以用它重置',
+    'sec.has': '当前的安全问题是：',
+    'sec.none': '你还没有设置安全问题，建议现在补上，否则忘记密码将无法自助找回。',
+    'sec.needPw': '请输入当前密码',
     'forgot.title': '找回密码',
     'forgot.sub': '通过注册时设置的安全问题重置密码',
     'forgot.step1Sub': '输入你的账号',
@@ -740,7 +768,9 @@ const I18N = {
       '注册太频繁，请稍后再试': 'Too many sign-ups, please try again later',
       '提交太频繁，请稍后再试': 'Too many submissions, please try again later',
       '写得太快啦，歇一会儿再来': 'Slow down a little, try again later',
-      '建号失败，请重试': 'Sign-up failed, please retry'
+      '建号失败，请重试': 'Sign-up failed, please retry',
+      '当前密码不对': 'Current password is incorrect',
+      '请输入当前密码': 'Please enter your current password'
     }
   },
   en: {
@@ -818,6 +848,15 @@ const I18N = {
     'alert.viewUrl': 'Link copied — open it to view their wishes:\n{url}',
     'alert.shareShort': 'Link copied:\n{url}\n\n{msg.shareTip}',
     'link.forgot': 'Forgot password?',
+    'btn.security': '🔐 Security',
+    'sec.title': 'Security question',
+    'sec.sub': 'Once set, you can reset your password with it. You can change it here anytime.',
+    'sec.q': 'Security question', 'sec.a': 'Security answer', 'sec.pw': 'Current password (to confirm)',
+    'sec.save': 'Save',
+    'sec.ok': 'Saved — you can now reset your password with it',
+    'sec.has': 'Your current security question: ',
+    'sec.none': 'No security question yet — we recommend setting one, otherwise you cannot recover your password yourself.',
+    'sec.needPw': 'Please enter your current password',
     'forgot.title': 'Reset your password',
     'forgot.sub': 'Use the security question you set during sign-up',
     'forgot.step1Sub': 'Enter your username',
@@ -1037,6 +1076,15 @@ const RealAPI = {
       headers: withHeaders(), body: JSON.stringify({ resetToken, newPassword }) });
     return safeJson(r);
   },
+  async securityGet(){
+    const r = await fetch(API_BASE+'/security', { credentials:'include', headers: authHeaders() });
+    return safeJson(r);
+  },
+  async securitySave(securityQ, securityA, password){
+    const r = await fetch(API_BASE+'/security', { method:'POST', credentials:'include',
+      headers: withHeaders(), body: JSON.stringify({ securityQ, securityA, password }) });
+    return safeJson(r);
+  },
   async submitFeedback(content, contact){
     const r = await fetch(API_BASE+'/feedback', { method:'POST', credentials:'include',
       headers: withHeaders(), body: JSON.stringify({ content, contact }) });
@@ -1136,6 +1184,7 @@ function applyI18n(){
   setTxt('prevY', 'btn.prevY'); setTxt('nextY', 'btn.nextY'); setTxt('todayBtn', 'btn.today');
   setTxt('btnSave', 'btn.save'); setTxt('btnShare', 'btn.share'); setTxt('btnSearch', 'btn.search');
   setTxt('btnFbSubmit', 'btn.fbSubmit'); setTxt('btnLang', 'lang.switch');
+  setTxt('btnSecurity', 'btn.security');
 
   syncLangLinks();
 
@@ -1491,9 +1540,10 @@ $('mask').onclick = e => { if(e.target === $('mask')) closeModal(); };
 // Esc 关闭弹窗（键盘可达）
 document.addEventListener('keydown', e => {
   if(e.key !== 'Escape') return;
-  const m = $('mask'), fm = $('forgotMask');
+  const m = $('mask'), fm = $('forgotMask'), sm = $('secMask');
   if(m && m.style.display === 'flex') closeModal();
   if(fm && fm.style.display === 'flex') hideForgot();
+  if(sm && sm.style.display === 'flex') closeSecurity();
 });
 
 $('btnSave').onclick = async () => {
@@ -1890,6 +1940,59 @@ $('forgotUsername').addEventListener('keydown', e => { if(e.key === 'Enter') $('
 $('forgotAnswer').addEventListener('keydown',   e => { if(e.key === 'Enter') $('btnForgotNext').click(); });
 $('forgotNewPw').addEventListener('keydown',   e => { if(e.key === 'Enter') $('btnForgotNext').click(); });
 $('forgotConfirmPw').addEventListener('keydown', e => { if(e.key === 'Enter') $('btnForgotNext').click(); });
+
+/* -------------------- 安全设置（登录后补设安全问题） -------------------- */
+function setSecMsg(txt, cls){
+  const el = $('secMsg');
+  if(!el) return;
+  el.textContent = txt ? trErr(txt) : '';
+  el.className = 'msg ' + (cls || '');
+}
+
+async function openSecurity(){
+  if(!me) return;
+  $('secQInput').value = ''; $('secAInput').value = ''; $('secPwInput').value = '';
+  setSecMsg('');
+  const st = $('secStatus');
+  st.style.display = 'none';
+  show('secMask', 'flex');
+  try{
+    const data = await API.securityGet();
+    if(data && data.hasQuestion){
+      $('secQInput').value = data.securityQ || '';
+      st.textContent = t('sec.has') + '「' + (data.securityQ || '') + '」';
+      st.style.display = 'block';
+    }else if(data){
+      st.textContent = t('sec.none');
+      st.style.display = 'block';
+    }
+  }catch(e){ /* 状态拿不到也不影响设置 */ }
+  setTimeout(() => { const el = $('secQInput').value ? $('secAInput') : $('secQInput'); el.focus(); }, 50);
+}
+
+function closeSecurity(){ hide('secMask'); }
+
+$('btnSecurity').onclick = openSecurity;
+$('closeSec').onclick = closeSecurity;
+$('secMask').onclick = e => { if(e.target === $('secMask')) closeSecurity(); };
+
+$('btnSecSave').onclick = async () => {
+  const q = $('secQInput').value.trim();
+  const a = $('secAInput').value.trim();
+  const pw = $('secPwInput').value;
+  if(!q || !a){ setSecMsg(t('forgot.needPair'), 'err'); return; }
+  if(!pw){ setSecMsg(t('sec.needPw'), 'err'); return; }
+  $('btnSecSave').disabled = true;
+  try{
+    await API.securitySave(q, a, pw);
+    setSecMsg(t('sec.ok'), 'ok');
+    $('secAInput').value = ''; $('secPwInput').value = '';
+    setTimeout(closeSecurity, 1200);
+  }catch(e){
+    setSecMsg((e && e.message) ? e.message : '网络异常，请重试', 'err');
+  }
+  $('btnSecSave').disabled = false;
+};
 
 /* -------------------- 公开页 -------------------- */
 function renderPublicCalendar(data){
