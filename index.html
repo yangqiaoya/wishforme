@@ -135,6 +135,14 @@
          -webkit-overflow-scrolling:touch}
   .modal h3{font-size:18px;margin-bottom:4px;color:var(--gold)}
   .modal .sub{font-size:12px;color:var(--sub);margin-bottom:14px}
+  .dw-title{font-size:12px;color:var(--gold);margin-bottom:8px;font-weight:600}
+  .dw-item{padding:8px 10px;margin-bottom:8px;border-radius:8px;
+       border:1px solid var(--line);background:rgba(255,255,255,.03);line-height:1.55}
+  .dw-item.mine{border-color:rgba(245,196,81,.45);background:rgba(245,196,81,.06)}
+  .dw-from{font-size:12px;color:var(--sub);margin-bottom:4px}
+  .dw-from b{color:var(--gold);font-weight:600}
+  .dw-item.mine .dw-from b{color:var(--gold)}
+  .dw-text{font-size:14px;color:var(--txt);white-space:pre-wrap;word-break:break-word}
   .close{float:right;cursor:pointer;color:var(--sub);font-size:20px;line-height:1;transition:.15s}
   .close:hover{color:var(--pri)}
   .linkbox{margin-top:12px;padding:10px;border:1px dashed var(--gold);border-radius:8px;
@@ -362,6 +370,7 @@
       <label style="margin:0 0 4px;font-size:12px;color:var(--sub)" data-i18n="f.visitor"></label>
       <input id="visitorName" data-i18n-ph="ph.visitor">
     </div>
+    <div id="dayWishesList" style="display:none;margin-bottom:12px"></div>
     <textarea id="wishText" data-i18n-ph="ph.wish"></textarea>
     <div class="msg" id="wishMsg"></div>
     <button id="btnSave"></button>
@@ -581,7 +590,8 @@ const I18N = {
     'title.mine': '我写过的祝福', 'title.recv': '🎁 好友 / 访客写给你的祝福',
     'title.friends': '我的好友',
     'modal.wish': '🎄 写下祝福', 'modal.gift': '🎁 送份圣诞祝福',
-    'modal.sentTo': '送给',
+    'modal.sentTo': '送给', 'modal.myself': '我自己',
+    'modal.wishesOnDay': '🎁 当天的祝福', 'modal.myWishesOnDay': '✍️ 我写给TA的祝福',
     'empty.mine': '还没写过祝福<br>去「祝福日历」点一个日期试试',
     'empty.recv': '还没收到祝福', 'empty.recvBtn': '🎁 点这里复制链接发给好友',
     'empty.friends': '还没有好友<br><span style="opacity:.7">去上面搜索账号或昵称，或把邀请码发给好友</span>',
@@ -683,7 +693,8 @@ const I18N = {
     'title.mine': 'Wishes I wrote', 'title.recv': '🎁 Wishes written for you',
     'title.friends': 'My friends',
     'modal.wish': '🎄 Write a wish', 'modal.gift': '🎁 Send a wish',
-    'modal.sentTo': 'To',
+    'modal.sentTo': 'To', 'modal.myself': 'Myself',
+    'modal.wishesOnDay': '🎁 Wishes on this day', 'modal.myWishesOnDay': '✍️ My wishes to them',
     'empty.mine': 'No wishes yet<br>Tap a date on the calendar',
     'empty.recv': 'No wishes received yet', 'empty.recvBtn': '🎁 Copy your share link',
     'empty.friends': 'No friends yet<br><span style="opacity:.7">Search above or share your invite code</span>',
@@ -934,6 +945,7 @@ const key = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 
 let me = LS.get('me', null), mode = 'login', cur = new Date(), editingDate = null;
 let publicToken = null, publicCur = new Date(), isPublicMode = false, curTab = 'cal';
+let calendarData = { mine:{}, friends:[], received:{} }, publicMonthList = [];
 
 /* -------------------- 语言切换（无按钮，仅登录页底部一个文字链接） -------------------- */
 function toggleLang(){
@@ -1132,6 +1144,7 @@ async function renderCalendar(){
   let data = { mine:{}, friends:[], received:{} }, loadErr = null;
   try{ data = await API.calendar(y, m + 1); }
   catch(e){ loadErr = trErr(e && e.message ? e.message : t('msg.loadFail')); data = { mine:{}, friends:[], received:{} }; }
+  calendarData = data;
 
   const first = new Date(y, m, 1).getDay();
   const days  = new Date(y, m + 1, 0).getDate();
@@ -1212,9 +1225,42 @@ async function openModal(date, publicMode){
     }
   }catch(e){}
   $('wishText').value = text;
+
+  renderDayWishes(date, modalPublic);
   show('mask', 'flex');
 }
-function closeModal(){ hide('mask'); editingDate = null; modalPublic = false; }
+
+function renderDayWishes(date, isPublic){
+  const box = $('dayWishesList');
+  let items = [];
+
+  if(isPublic){
+    items = publicMonthList.filter(w => w.date === date);
+  }else{
+    const mineText = calendarData.mine && calendarData.mine[date];
+    const mineList = mineText ? [{ fromName: t('modal.myself'), text: mineText, isMine: true }] : [];
+    const recvList = (calendarData.received && calendarData.received[date]) || [];
+    items = [...mineList, ...recvList];
+  }
+
+  if(!items.length){ box.style.display = 'none'; box.innerHTML = ''; return; }
+
+  const title = isPublic
+    ? t('modal.myWishesOnDay')
+    : (t('modal.wishesOnDay') + '（' + items.length + '）');
+
+  const html = '<div class="dw-title">' + esc(title) + '</div>' +
+    items.map(w =>
+      '<div class="dw-item' + (w.isMine ? ' mine' : '') + '">' +
+        '<div class="dw-from">' + (w.isMine ? '✍️ ' : '🎁 ') + esc(w.fromName || '匿名') + '</div>' +
+        '<div class="dw-text">' + esc(w.text) + '</div>' +
+      '</div>'
+    ).join('');
+
+  box.innerHTML = html;
+  box.style.display = 'block';
+}
+function closeModal(){ hide('mask'); editingDate = null; modalPublic = false; $('dayWishesList').innerHTML = ''; $('dayWishesList').style.display = 'none'; }
 $('closeModal').onclick = closeModal;
 $('mask').onclick = e => { if(e.target === $('mask')) closeModal(); };
 
@@ -1597,6 +1643,7 @@ async function renderPublic(){
       syncLangLinks();
       return;
     }
+    publicMonthList = data.list || [];
     renderPublicCalendar(data);
   }catch(e){
     $('publicView').innerHTML = '<div class="empty2">' + esc(t('msg.loadFail')) + '：' + esc(trErr(e.message)) + '</div>';
