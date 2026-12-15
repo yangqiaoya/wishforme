@@ -75,6 +75,18 @@
   .badge{font-size:12px;color:var(--gold);padding:5px 8px;border:1px solid var(--gold);
          border-radius:7px;background:rgba(245,196,81,.08)}
 
+  /* ===== 安全问题折叠区（注册时选填，默认收起） ===== */
+  .secq-wrap{margin-top:4px;border:1px dashed var(--line);border-radius:9px;
+             background:rgba(255,255,255,.02);overflow:hidden}
+  .secq-toggle{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;
+               font-size:13px;color:var(--sub);user-select:none;transition:.15s}
+  .secq-toggle:hover{color:var(--gold);background:rgba(245,196,81,.06)}
+  .secq-arrow{display:inline-block;transition:transform .2s;color:var(--gold);font-size:11px;line-height:1}
+  .secq-wrap.open .secq-arrow{transform:rotate(90deg)}
+  .secq-wrap.open .secq-toggle{color:var(--gold)}
+  .secq-body{padding:4px 12px 12px}
+  .secq-body label{margin-top:10px}
+
   /* ===== 顶栏 ===== */
   .top{display:flex;justify-content:space-between;align-items:center;
        background:var(--card);border:1px solid var(--line);border-radius:12px;
@@ -256,9 +268,6 @@
     <label data-i18n="f.account"></label>
     <input id="username" autocomplete="username" data-i18n-ph="ph.username">
 
-    <label id="nickLabel" data-i18n="f.nickname"></label>
-    <input id="nickname" data-i18n-ph="ph.nickname">
-
     <label data-i18n="f.password"></label>
     <input id="password" type="password" autocomplete="current-password" data-i18n-ph="ph.password">
 
@@ -268,11 +277,19 @@
     <label id="inviteLabel" data-i18n="f.invite"></label>
     <input id="inviteCode" data-i18n-ph="ph.invite">
 
-    <label id="securityQLabel" data-i18n="f.securityQ"></label>
-    <input id="securityQ" data-i18n-ph="ph.securityQ">
-
-    <label id="securityALabel" data-i18n="f.securityA"></label>
-    <input id="securityA" data-i18n-ph="ph.securityA">
+    <!-- 安全问题（选填，默认折叠，怕忘密码的用户可展开设置） -->
+    <div class="secq-wrap" id="secqWrap">
+      <div class="secq-toggle" id="secqToggle" role="button" tabindex="0">
+        <span class="secq-arrow" id="secqArrow">▸</span>
+        <span id="secqToggleText" data-i18n="f.secq.optional"></span>
+      </div>
+      <div class="secq-body" id="secqBody" style="display:none">
+        <label id="securityQLabel" data-i18n="f.securityQ"></label>
+        <input id="securityQ" data-i18n-ph="ph.securityQ">
+        <label id="securityALabel" data-i18n="f.securityA"></label>
+        <input id="securityA" data-i18n-ph="ph.securityA">
+      </div>
+    </div>
 
     <div class="remember-row">
       <label class="remember"><input type="checkbox" id="remember"> <span data-i18n="f.remember"></span></label>
@@ -564,12 +581,12 @@ const I18N = {
     'btn.submitLogin': '登 录', 'btn.submitReg': '注 册',
     'switch.toReg': '没有账号？', 'switch.toLogin': '已有账号？',
     'switch.linkReg': '去注册', 'switch.linkLogin': '去登录',
-    'f.account': '账号', 'f.nickname': '昵称（选填）', 'f.password': '密码',
+    'f.account': '账号', 'f.password': '密码',
     'f.confirm': '确认密码', 'f.invite': '邀请码（选填）', 'f.remember': '记住密码',
     'f.securityQ': '安全问题', 'f.securityA': '安全答案',
+    'f.secq.optional': '设置安全问题（选填，用于找回密码）', 'f.secq.collapse': '收起安全问题',
     'f.visitor': '你的昵称',
     'ph.username': '字母/数字/下划线，3–20 位',
-    'ph.nickname': '别人看到的名字，不填就用账号',
     'ph.password': '至少 6 位', 'ph.confirm': '再输一次密码',
     'ph.securityQ': '例如：你最喜欢的圣诞礼物是什么？',
     'ph.securityA': '答案写这里，别忘记哦',
@@ -634,6 +651,7 @@ const I18N = {
     'forgot.tokenMissing': '请先通过前两步获取重置凭证',
     'forgot.needQ': '安全问题不能为空',
     'forgot.needA': '安全答案不能为空',
+    'forgot.needPair': '安全问题和答案需同时填写，或都留空',
     'forgot.pwMismatch': '两次密码不一致',
     'forgot.pwTooShort': '密码至少 6 位',
     'month': '{y} 年 {m} 月',
@@ -656,7 +674,8 @@ const I18N = {
       '日期参数不对': 'Invalid date', '参数不对': 'Invalid parameters',
       '月份参数不对': 'Invalid month', '保存失败': 'Save failed',
       'server error': 'Server error', '网络异常，请重试': 'Network error, please retry',
-      '两次密码不一致': 'Passwords do not match'
+      '两次密码不一致': 'Passwords do not match',
+      '安全问题和答案需同时填写': 'Fill in both question and answer, or leave both empty'
     }
   },
   en: {
@@ -667,12 +686,12 @@ const I18N = {
     'btn.submitLogin': 'LOG IN', 'btn.submitReg': 'SIGN UP',
     'switch.toReg': 'No account yet?', 'switch.toLogin': 'Already registered?',
     'switch.linkReg': 'Sign up', 'switch.linkLogin': 'Log in',
-    'f.account': 'Username', 'f.nickname': 'Nickname (optional)', 'f.password': 'Password',
+    'f.account': 'Username', 'f.password': 'Password',
     'f.confirm': 'Confirm password', 'f.invite': 'Invite code (optional)', 'f.remember': 'Remember me',
     'f.securityQ': 'Security question', 'f.securityA': 'Security answer',
+    'f.secq.optional': 'Set a security question (optional, for password recovery)', 'f.secq.collapse': 'Collapse security question',
     'f.visitor': 'Your name',
     'ph.username': '3–20 letters, digits or underscores',
-    'ph.nickname': 'Shown to others; defaults to username',
     'ph.password': 'At least 6 characters', 'ph.confirm': 'Type it again',
     'ph.securityQ': 'e.g. What is your favorite Christmas gift?',
     'ph.securityA': 'Write the answer here — don\'t forget it!',
@@ -737,6 +756,7 @@ const I18N = {
     'forgot.tokenMissing': 'Please complete the first two steps first',
     'forgot.needQ': 'Security question cannot be empty',
     'forgot.needA': 'Security answer cannot be empty',
+    'forgot.needPair': 'Fill in both question and answer, or leave both empty',
     'forgot.pwMismatch': 'Passwords do not match',
     'forgot.pwTooShort': 'Password must be at least 6 characters',
     'month': '{m} {y}',
@@ -946,6 +966,7 @@ const key = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 let me = LS.get('me', null), mode = 'login', cur = new Date(), editingDate = null;
 let publicToken = null, publicCur = new Date(), isPublicMode = false, curTab = 'cal';
 let calendarData = { mine:{}, friends:[], received:{} }, publicMonthList = [];
+let secqOpen = false;   // 注册时安全问题折叠区是否展开
 
 /* -------------------- 语言切换（无按钮，仅登录页底部一个文字链接） -------------------- */
 function toggleLang(){
@@ -982,7 +1003,7 @@ function applyI18n(){
 
   syncLangLinks();
 
-  if(!mode && $('nickLabel')) setMode('login');
+  if(!mode) setMode('login');
   if(me) renderWhoBox();
 
   // 动态区域按当前可见页重渲染
@@ -993,7 +1014,27 @@ function applyI18n(){
     if(curTab === 'friends')  renderFriends();
   }
   if($('publicView') && $('publicView').style.display !== 'none' && isPublicMode) renderPublic();
+
+  // 安全问题折叠区：语言切换后按当前状态同步文案/箭头
+  if($('secqToggle')) renderSecq();
 }
+
+/* -------------------- 安全问题折叠（注册选填） -------------------- */
+function renderSecq(){
+  const wrap = $('secqWrap'), body = $('secqBody'), arrow = $('secqArrow'), txt = $('secqToggleText');
+  if(!wrap) return;
+  if(secqOpen){ wrap.classList.add('open'); if(body) body.style.display = 'block'; }
+  else        { wrap.classList.remove('open'); if(body) body.style.display = 'none'; }
+  if(arrow) arrow.textContent = secqOpen ? '▾' : '▸';
+  if(txt)   txt.textContent = secqOpen ? t('f.secq.collapse') : t('f.secq.optional');
+}
+function toggleSecq(){ secqOpen = !secqOpen; renderSecq(); validateForm(); }
+(function bindSecqToggle(){
+  const st = $('secqToggle');
+  if(!st) return;
+  st.addEventListener('click', toggleSecq);
+  st.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggleSecq(); } });
+})();
 
 /* -------------------- 登录 / 注册 -------------------- */
 function setMode(m){
@@ -1004,8 +1045,9 @@ function setMode(m){
   $('switchText').textContent = reg ? t('switch.toLogin') : t('switch.toReg');
   $('switchLink').textContent = reg ? t('switch.linkLogin') : t('switch.linkReg');
   $('password').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
-  if(reg){ show('nickLabel'); show('nickname'); show('confirmLabel'); show('confirm'); show('inviteLabel'); show('inviteCode'); show('securityQLabel'); show('securityQ'); show('securityALabel'); show('securityA'); hide('forgotRow'); }
-  else   { hide('nickLabel'); hide('nickname'); hide('confirmLabel'); hide('confirm'); hide('inviteLabel'); hide('inviteCode'); hide('securityQLabel'); hide('securityQ'); hide('securityALabel'); hide('securityA'); show('forgotRow'); }
+  if(reg){ show('confirmLabel'); show('confirm'); show('inviteLabel'); show('inviteCode'); show('secqWrap'); secqOpen = false; hide('forgotRow'); }
+  else   { hide('confirmLabel'); hide('confirm'); hide('inviteLabel'); hide('inviteCode'); hide('secqWrap'); show('forgotRow'); }
+  renderSecq();
   setMsg('');
   validateForm();
 }
@@ -1030,14 +1072,16 @@ function validateForm(){
     if(!confirm){ $('confirm').classList.remove('invalid'); }
     else if(confirm !== password){ $('confirm').classList.add('invalid'); ok = false; errMsg = errMsg || trErr('两次密码不一致'); }
     else{ $('confirm').classList.remove('invalid'); }
+    // 安全问题选填：要么都不填，要么问题和答案成对填写
     const sq = $('securityQ').value.trim();
-    if(!sq){ $('securityQ').classList.add('invalid'); ok = false; errMsg = errMsg || t('forgot.needQ'); }
-    else if(sq.length > 100){ $('securityQ').classList.add('invalid'); ok = false; errMsg = errMsg || t('forgot.needQ'); }
-    else{ $('securityQ').classList.remove('invalid'); }
     const sa = $('securityA').value.trim();
-    if(!sa){ $('securityA').classList.add('invalid'); ok = false; errMsg = errMsg || t('forgot.needA'); }
-    else if(sa.length > 100){ $('securityA').classList.add('invalid'); ok = false; errMsg = errMsg || t('forgot.needA'); }
-    else{ $('securityA').classList.remove('invalid'); }
+    const qEmpty = !sq, aEmpty = !sa;
+    const qBad = !qEmpty && sq.length > 100;
+    const aBad = !aEmpty && sa.length > 100;
+    const pairIncomplete = (qEmpty !== aEmpty);   // 只填了其中一个
+    $('securityQ').classList.toggle('invalid', qBad || (pairIncomplete && qEmpty));
+    $('securityA').classList.toggle('invalid', aBad || (pairIncomplete && aEmpty));
+    if(pairIncomplete || qBad || aBad){ ok = false; errMsg = errMsg || t('forgot.needPair'); }
   }
   $('btnSubmit').disabled = !ok;
   setMsg(errMsg, errMsg ? 'err' : '');
@@ -1050,7 +1094,7 @@ $('securityA').addEventListener('input', validateForm);
 
 $('btnSubmit').onclick = async () => {
   const username=$('username').value.trim(), password=$('password').value;
-  const nickname=$('nickname').value.trim(), confirm=$('confirm').value;
+  const confirm=$('confirm').value;
   const inviteCode=$('inviteCode').value.trim();
   const securityQ=$('securityQ').value.trim(), securityA=$('securityA').value.trim();
   if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return setMsg('账号需 3–20 位字母/数字/下划线','err');
@@ -1059,9 +1103,10 @@ $('btnSubmit').onclick = async () => {
   try{
     if(mode === 'register'){
       if(password !== confirm){ $('btnSubmit').disabled = false; return setMsg('两次密码不一致','err'); }
-      const data = await API.register(username, password, nickname, inviteCode, securityQ, securityA);
+      if(!!securityQ !== !!securityA){ $('btnSubmit').disabled = false; return setMsg(t('forgot.needPair'),'err'); }
+      const data = await API.register(username, password, '', inviteCode, securityQ, securityA);
       const tk = pickToken(data); if(tk) localStorage.setItem(TOKEN_KEY, tk);
-      me = pickUser(data, nickname || username);
+      me = pickUser(data, username);
     }else{
       const data = await API.login(username, password);
       const tk = pickToken(data); if(tk) localStorage.setItem(TOKEN_KEY, tk);
@@ -1176,15 +1221,9 @@ async function renderCalendar(){
   }
   $('calGrid').innerHTML = html;
   $('calTip').textContent = loadErr ? (t('msg.calFail') + '：' + loadErr) : '';
+  // 过去的日期也可以点开查看祝福（弹窗内会自动隐藏书写框，只读）
   $('calGrid').querySelectorAll('.day:not(.blank)').forEach(el => {
-    el.onclick = () => {
-      if(el.dataset.date < today){
-        $('calTip').textContent = t('msg.pastDate');
-        setTimeout(() => { if($('calTip')) $('calTip').textContent = loadErr ? (t('msg.calFail') + '：' + loadErr) : ''; }, 3000);
-        return;
-      }
-      openModal(el.dataset.date);
-    };
+    el.onclick = () => openModal(el.dataset.date);
   });
 }
 $('prevM').onclick  = async () => { cur.setMonth(cur.getMonth() - 1); await renderCalendar(); };
@@ -1204,14 +1243,23 @@ function dispDate(date){
 async function openModal(date, publicMode){
   editingDate = date;
   modalPublic = !!publicMode;
-  $('modalTitle').textContent = modalPublic ? t('modal.gift') : t('modal.wish');
+  const viewOnly = date < key(new Date());   // 过去的日期：只读，不能再写
+  $('modalTitle').textContent = viewOnly ? t('modal.wishesOnDay')
+                       : (modalPublic ? t('modal.gift') : t('modal.wish'));
   $('modalSub').textContent   = (modalPublic ? (t('modal.sentTo') + ' ' + publicToken + ' · ') : '') + dispDate(date);
   $('wishMsg').textContent = '';
   $('btnShare').style.display = 'none';
   $('linkBox').style.display  = 'none';
 
-  if(modalPublic && !me){ show('visitorNameBox'); $('visitorName').value = LS.get(VISITOR_KEY, ''); }
-  else hide('visitorNameBox');
+  // 先恢复书写区显示，只读模式下再整体隐藏（保证上次只读打开后今天/未来仍能写）
+  show('wishText'); show('btnSave');
+  if(viewOnly){
+    hide('wishText'); hide('btnSave'); hide('visitorNameBox');
+  }else if(modalPublic && !me){
+    show('visitorNameBox'); $('visitorName').value = LS.get(VISITOR_KEY, '');
+  }else{
+    hide('visitorNameBox');
+  }
 
   let text = '';
   try{
@@ -1226,24 +1274,48 @@ async function openModal(date, publicMode){
   }catch(e){}
   $('wishText').value = text;
 
-  renderDayWishes(date, modalPublic);
+  renderDayWishes(date, modalPublic, viewOnly);
   show('mask', 'flex');
 }
 
-function renderDayWishes(date, isPublic){
+// 展示用昵称：登录用户自己写的（fromId 命中自己）统一显示为「我自己 / Myself」
+function fromLabel(w){
+  if(me && me.id != null && w && String(w.fromId) === String(me.id)) return t('modal.myself');
+  return (w && w.fromName) || t('wish.anon');
+}
+
+function renderDayWishes(date, isPublic, viewOnly){
   const box = $('dayWishesList');
   let items = [];
 
   if(isPublic){
-    items = publicMonthList.filter(w => w.date === date);
+    items = publicMonthList.filter(w => w.date === date).map(w => {
+      const isMine = !!(me && me.id != null && String(w.fromId) === String(me.id));
+      return Object.assign({}, w, { fromName: isMine ? t('modal.myself') : (w.fromName || t('wish.anon')), isMine });
+    });
   }else{
     const mineText = calendarData.mine && calendarData.mine[date];
     const mineList = mineText ? [{ fromName: t('modal.myself'), text: mineText, isMine: true }] : [];
-    const recvList = (calendarData.received && calendarData.received[date]) || [];
+    // 后端已过滤自己写给自己的；这里再按文本兜底去重，避免旧数据重复展示
+    let recvList = (calendarData.received && calendarData.received[date]) || [];
+    if(mineText && me){
+      const myName = me.nickname || me.username;
+      recvList = recvList.filter(r => !(r.text === mineText && r.fromName === myName));
+    }
     items = [...mineList, ...recvList];
   }
 
-  if(!items.length){ box.style.display = 'none'; box.innerHTML = ''; return; }
+  if(!items.length){
+    if(viewOnly){
+      box.innerHTML = '<div class="dw-title">' + esc(t('modal.wishesOnDay')) + '</div>' +
+        '<div class="dw-item" style="color:var(--sub);text-align:center;border-style:dashed">' +
+        esc(LANG === 'zh' ? '这一天还没有祝福' : 'No wishes on this day yet') + '</div>';
+      box.style.display = 'block';
+    }else{
+      box.style.display = 'none'; box.innerHTML = '';
+    }
+    return;
+  }
 
   const title = isPublic
     ? t('modal.myWishesOnDay')
@@ -1252,7 +1324,7 @@ function renderDayWishes(date, isPublic){
   const html = '<div class="dw-title">' + esc(title) + '</div>' +
     items.map(w =>
       '<div class="dw-item' + (w.isMine ? ' mine' : '') + '">' +
-        '<div class="dw-from">' + (w.isMine ? '✍️ ' : '🎁 ') + esc(w.fromName || '匿名') + '</div>' +
+        '<div class="dw-from">' + (w.isMine ? '✍️ ' : '🎁 ') + esc(w.fromName || t('wish.anon')) + '</div>' +
         '<div class="dw-text">' + esc(w.text) + '</div>' +
       '</div>'
     ).join('');
@@ -1561,7 +1633,7 @@ function renderPublicCalendar(data){
     gridHtml += '<div class="day ' + (items.length ? 'has' : '') + ' ' + (ds === today ? 'today' : '') + '" data-date="' + ds + '">' +
       '<span class="n">' + (LANG === 'zh' ? d + ' 日' : d) + '</span>' +
       (items.length ? '<span class="dot"></span>' : '') +
-      (items.length ? '<span class="prev" style="color:var(--pink)">' + esc(items[0].fromName) + ': ' + esc(items[0].text.slice(0,30)) + '</span>' : '') +
+      (items.length ? '<span class="prev" style="color:var(--pink)">' + esc(fromLabel(items[0])) + ': ' + esc(items[0].text.slice(0,30)) + '</span>' : '') +
       '</div>';
   }
 
@@ -1599,7 +1671,7 @@ function renderPublicCalendar(data){
         '<h2 style="font-size:17px;margin-bottom:14px">📨 ' + esc(data.owner) + ' ' + esc(t('public.list')) + '（' + data.list.length + '）</h2>' +
         '<div class="list2">' +
           data.list.slice().reverse().map(w =>
-            '<div class="wcard"><div class="d">📅 ' + esc(w.date) + ' · ' + esc(w.fromName) + '</div>' +
+            '<div class="wcard"><div class="d">📅 ' + esc(w.date) + ' · ' + esc(fromLabel(w)) + '</div>' +
             '<div class="t">' + esc(w.text) + '</div></div>'
           ).join('') +
         '</div>' +
@@ -1618,14 +1690,9 @@ function renderPublicCalendar(data){
   $('pubPrevM').onclick  = async () => { publicCur.setMonth(publicCur.getMonth() - 1); await renderPublic(); };
   $('pubNextM').onclick  = async () => { publicCur.setMonth(publicCur.getMonth() + 1); await renderPublic(); };
   $('pubToday').onclick  = async () => { publicCur = new Date(); await renderPublic(); };
+  // 过去的日期也可以点开查看祝福（弹窗内会自动隐藏书写框，只读）
   $('pubCalGrid').querySelectorAll('.day:not(.blank)').forEach(el => {
-    el.onclick = () => {
-      if(el.dataset.date < today){
-        alert(t('msg.pastDate'));
-        return;
-      }
-      openModal(el.dataset.date, true);
-    };
+    el.onclick = () => openModal(el.dataset.date, true);
   });
 }
 

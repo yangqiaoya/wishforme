@@ -187,10 +187,14 @@ async function handle(context) {
     const { username, password, nickname, inviteCode, securityQ, securityA } = body;
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(username || '')) return err(400, '账号需 3–20 位字母/数字/下划线');
     if ((password || '').length < 6) return err(400, '密码至少 6 位');
+    // 安全问题选填：都留空则跳过；否则问题和答案必须成对填写
     const sq = (securityQ || '').trim();
     const sa = (securityA || '').trim();
-    if (!sq || sq.length > 100) return err(400, '安全问题需填写且不超过 100 字');
-    if (!sa || sa.length > 100) return err(400, '安全答案需填写且不超过 100 字');
+    if (sq || sa) {
+      if (!sq || !sa) return err(400, '安全问题和答案需同时填写');
+      if (sq.length > 100) return err(400, '安全问题不超过 100 字');
+      if (sa.length > 100) return err(400, '安全答案不超过 100 字');
+    }
 
     const DB = requireDB(env);          // 缺绑定 -> 500，不会伪装成 401
 
@@ -207,9 +211,11 @@ async function handle(context) {
     }
 
     const invite_code = genCode();
+    const secQ = sq || null;
+    const secAHash = sa ? await hashPw(sa) : null;
     const r = await DB.prepare(
       'insert into users (username,password_hash,nickname,invite_code,security_q,security_a_hash) values (?,?,?,?,?,?)'
-    ).bind(username, await hashPw(password), nickname || username, invite_code, sq, await hashPw(sa)).run();
+    ).bind(username, await hashPw(password), nickname || username, invite_code, secQ, secAHash).run();
 
     const uid = r.meta && r.meta.last_row_id;
     if (!uid) return err(500, '建号失败，请重试');
@@ -401,10 +407,12 @@ async function handle(context) {
     const mine = await env.DB.prepare(
       'select date,text,wish_type from wishes where from_id=? and date like ?'
     ).bind(user.id, pre + '%').all();
+    // 收到的祝福：排除自己写给自己的（已在 mine 里以「我自己」展示，避免重复）
     const rec = await env.DB.prepare(
       'select w.date,w.text,w.wish_type,w.from_name,u.nickname from wishes w ' +
-      'left join users u on u.id=w.from_id where w.to_id=? and w.date like ? and w.date<=?'
-    ).bind(user.id, pre + '%', today).all();
+      'left join users u on u.id=w.from_id where w.to_id=? and w.date like ? and w.date<=? ' +
+      'and (w.from_id is null or w.from_id<>?)'
+    ).bind(user.id, pre + '%', today, user.id).all();
 
     const recList = (rec.results || []).map(r => ({
       date: r.date, text: r.text, type: r.wish_type,
@@ -460,10 +468,12 @@ async function handle(context) {
 
   if (p === '/wishes/received') {
     const today = new Date().toISOString().slice(0, 10);
+    // 收到的祝福：排除自己写给自己的（避免与「我写的祝福」重复展示）
     const r = await env.DB.prepare(
       'select w.id,w.date,w.text,w.wish_type,w.from_name,u.nickname from wishes w ' +
-      'left join users u on u.id=w.from_id where w.to_id=? and w.date<=? order by w.created_at desc'
-    ).bind(user.id, today).all();
+      'left join users u on u.id=w.from_id where w.to_id=? and w.date<=? ' +
+      'and (w.from_id is null or w.from_id<>?) order by w.created_at desc'
+    ).bind(user.id, today, user.id).all();
     return json((r.results || []).map(x => ({
       id: x.id, date: x.date, text: x.text, type: x.wish_type,
       fromName: x.from_name || x.nickname || '匿名',
