@@ -205,10 +205,10 @@
   .wish .d{font-size:12px;color:var(--gold);margin-bottom:5px}
   .wish .t{font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
   .foot{color:var(--sub);font-size:12px;text-align:center;margin-top:24px;line-height:1.8}
-  /* 右下角使用人次 */
-  .usage-badge{position:fixed;right:12px;bottom:12px;z-index:40;padding:6px 12px;border-radius:999px;
+  /* 使用人次（日历面板右下角） */
+  .usage-badge{display:inline-block;margin-top:10px;padding:5px 12px;border-radius:999px;
         font-size:12px;color:var(--gold);background:rgba(20,48,36,.85);border:1px solid var(--line);
-        box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none;user-select:none;opacity:.9}
+        box-shadow:0 2px 10px rgba(0,0,0,.25);user-select:none;opacity:.9}
 
   /* ============================================================
      📱 移动端自适应（≤ 640px，覆盖绝大多数手机竖屏）
@@ -297,9 +297,6 @@
 <!-- ===== 雪花层（纯装饰，不拦截点击） ===== -->
 <canvas id="snowLayer" aria-hidden="true"></canvas>
 
-<!-- 右下角使用人次（注册用户数，每天最多刷新一次） -->
-<div class="usage-badge" id="usageBadge" style="display:none"></div>
-
 <div class="wrap">
 
   <!-- ============ 登录 / 注册 ============ -->
@@ -383,6 +380,8 @@
       <div class="grid" id="wdRow"></div>
       <div class="grid" id="calGrid"></div>
       <div class="cal-tip" id="calTip"></div>
+      <!-- 使用人次（日历面板右下角） -->
+      <div style="text-align:right"><div class="usage-badge" id="usageBadge" style="display:none"></div></div>
     </div>
 
     <!-- 我的祝福 -->
@@ -734,7 +733,7 @@ const I18N = {
     'alert.shareUrl': '已复制分享链接：\n{url}',
     'alert.viewUrl': '链接已复制，打开即可翻看 TA 的祝福：\n{url}',
     'alert.shareShort': '链接已复制：\n{url}\n\n{msg.shareTip}',
-    'link.forgot': '忘记密码？',
+    'link.forgot': '忘记密码',
     'btn.security': '安全设置',
     'sec.title': '设置安全问题',
     'sec.sub': '设置后，忘记密码时可以用它重置密码，随时可以在这里修改。',
@@ -2325,7 +2324,7 @@ function paintUsageBadge(){
   if(!el) return;
   if(usageCount == null || usageCount <= 0){ el.style.display = 'none'; return; }
   el.textContent = tf('stats.users', { n: usageCount });
-  el.style.display = 'block';
+  el.style.display = 'inline-block';
 }
 
 (async function init(){
