@@ -260,14 +260,14 @@
      📱 移动端自适应（≤ 640px，覆盖绝大多数手机竖屏）
      ============================================================ */
   @media (max-width: 640px){
-    body{padding:10px;font-size:14px;background-attachment:scroll}
+    body{padding:10px;font-size:15px;background-attachment:scroll}
 
     .wrap{max-width:100%}
 
     /* --- 登录页 --- */
     .authbox{margin:2vh auto;padding:20px 16px;border-radius:12px}
     h1{font-size:20px}
-    .tip{font-size:12px;margin-bottom:14px}
+    .tip{font-size:13px;margin-bottom:14px}
     input,textarea{padding:10px;font-size:16px}   /* 16px 防止 iOS 自动缩放 */
     textarea{min-height:100px}
     .demo{font-size:11px;padding:8px}
@@ -277,7 +277,7 @@
     .top .who{font-size:17px;line-height:1.5;width:100%;text-align:center;order:-1}
     .topright{width:100%;justify-content:center}
     .tabs{width:100%;justify-content:center}
-    .tab{padding:6px 10px;font-size:13px;flex:1 1 auto;text-align:center;min-width:0;white-space:nowrap}
+    .tab{padding:6px 10px;font-size:14px;flex:1 1 auto;text-align:center;min-width:0;white-space:nowrap}
 
     /* --- 面板通用 --- */
     .panel{padding:14px;border-radius:10px}
@@ -288,27 +288,28 @@
 
     /* --- 日历 --- */
     .calhead{flex-wrap:wrap;margin-bottom:10px}
-    .calhead h2{font-size:16px;width:100%;text-align:center;margin-bottom:6px}
+    .calhead h2{font-size:17px;width:100%;text-align:center;margin-bottom:6px}
     .nav{width:100%;justify-content:center}
-    .nav button{padding:8px 10px;font-size:12px;min-width:0}
+    .nav button{padding:8px 10px;font-size:13px;min-width:0}
     .grid{gap:3px}
-    .wd{font-size:10px;padding:3px 0}
-    .day{aspect-ratio:1/1;border-radius:6px;padding:3px}
-    .day .n{font-size:11px}
-    .day .cnt{min-width:14px;height:14px;font-size:9px;line-height:14px;top:2px;right:2px;padding:0 3px}
+    .wd{font-size:11px;padding:4px 0}
+    .day{aspect-ratio:1/1.28;border-radius:8px;padding:4px}
+    .day .n{font-size:13px}
+    .day .todaytag{font-size:11px}
+    .day .cnt{min-width:16px;height:16px;font-size:10px;line-height:16px;top:3px;right:3px;padding:0 4px}
     .day .prev{font-size:0;display:none}     /* 格子太小，隐藏预览文字 */
 
     /* --- 卡片列表 --- */
     .list2{grid-template-columns:1fr;gap:10px}
     .wcard{padding:12px}
-    .wcard .t{font-size:13px}
-    .empty2{padding:28px 8px;font-size:12px}
+    .wcard .t{font-size:14px}
+    .empty2{padding:28px 8px;font-size:13px}
 
     /* --- 弹窗 --- */
     .mask{padding:10px}
     .modal{max-width:100%;padding:18px 14px;border-radius:12px;max-height:92vh;max-height:92dvh}
     .modal h3{font-size:16px}
-    .modal .sub{font-size:11px;margin-bottom:10px}
+    .modal .sub{font-size:12px;margin-bottom:10px}
     .close{font-size:24px}
     #wishText{min-height:120px;font-size:16px}
 
@@ -319,16 +320,16 @@
     /* --- 公开页 --- */
     #publicView{margin:2vh auto;padding:0 6px}
     .wish{padding:12px;border-radius:9px}
-    .wish .t{font-size:14px}
+    .wish .t{font-size:15px}
   }
 
   /* --- 小屏手机（≤ 380px，iPhone SE / 老安卓）再紧一点 --- */
   @media (max-width: 380px){
     body{padding:8px}
-    .tab{font-size:12px;padding:5px 6px}
-    .day .n{font-size:10px}
+    .tab{font-size:13px;padding:5px 6px}
+    .day .n{font-size:12px}
     .grid{gap:2px}
-    .nav button{padding:6px 8px;font-size:11px}
+    .nav button{padding:6px 8px;font-size:12px}
     .authbox{padding:16px 12px}
     .demo{display:none}
   }
