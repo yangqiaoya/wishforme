@@ -175,7 +175,7 @@
        background:rgba(245,196,81,.06);font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
   .fb-reply b{color:var(--gold)}
 
-  /* ===== 公共祝福池 ===== */
+  /* ===== 祝福池 ===== */
   .tab.pool{border-color:rgba(245,196,81,.55);color:var(--gold);
        background:linear-gradient(135deg,rgba(245,196,81,.12),rgba(196,30,58,.12))}
   .tab.pool.on{background:linear-gradient(135deg,var(--gold),#e8a72b);color:#3a1a05;border-color:var(--gold)}
@@ -435,7 +435,7 @@
       <div style="text-align:right"><div class="usage-badge" id="usageBadge" style="display:none"></div></div>
     </div>
 
-    <!-- 公共祝福池 -->
+    <!-- 祝福池 -->
     <div class="panel" id="tab-pool" style="display:none">
       <div class="calhead" style="margin-bottom:12px">
         <h2 style="font-size:17px" data-i18n="pool.title"></h2>
@@ -778,9 +778,9 @@ const I18N = {
     'fb.contact': '联系方式', 'fb.unread': '未读', 'fb.read': '已读',
     'fb.replyTitle': '回复这条反馈', 'fb.delConfirm': '删除这条反馈？',
     'fb.unreadCount': '未读 {n} 条', 'fb.on': '提交于',
-    'pool.title': '🌌 公共祝福池',
-    'pool.tip': '把今天的小确幸写下来，所有登录的小伙伴都能看到，并会用弹幕给你夸夸。右上角可切换用账号昵称或游客身份发表。',
-    'pool.placeholder': '分享一件开心的事，比如：我今天考了 100 分，好开心！',
+    'pool.title': '🌌 祝福池',
+    'pool.tip': '可以写下成就清单，所有登录的小伙伴都能看到，并会用弹幕给你夸夸。可切换用账号昵称或游客身份发表。',
+    'pool.placeholder': '分享一件开心的事',
     'pool.identity': '发表身份',
     'pool.asMe': '用我的昵称',
     'pool.asGuest': '游客身份',
@@ -1892,7 +1892,7 @@ async function renderReceived(){
   }catch(e){ box.innerHTML = '<div class="empty2">' + esc(t('msg.loadFail')) + '：' + esc(trErr(e.message)) + '</div>'; }
 }
 
-/* -------------------- 公共祝福池 -------------------- */
+/* -------------------- 祝福池 -------------------- */
 let poolGuest = LS.get('pool_guest', false) === true;
 
 function poolIdentity(){
