@@ -499,6 +499,13 @@ async function handle(context) {
     return json(publicUser(user));
   }
 
+  /* ---- 使用人次（= 注册用户数，免登录；前端每天最多拉一次并本地缓存） ---- */
+  if (p === '/stats' && req.method === 'GET') {
+    const DB = requireDB(env);
+    const c = await DB.prepare('select count(*) as n from users').first();
+    return json({ users: (c && c.n) || 0 });
+  }
+
   /* ---- 忘记密码三步（免登录） ---- */
   if (p === '/forgot/ask' && req.method === 'POST') {
     if (!rateLimit('fga:' + ipOf(req), 20, 10 * 60 * 1000)) return err(429, '尝试太频繁，请稍后再试');

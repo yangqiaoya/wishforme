@@ -205,6 +205,10 @@
   .wish .d{font-size:12px;color:var(--gold);margin-bottom:5px}
   .wish .t{font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
   .foot{color:var(--sub);font-size:12px;text-align:center;margin-top:24px;line-height:1.8}
+  /* 右下角使用人次 */
+  .usage-badge{position:fixed;right:12px;bottom:12px;z-index:40;padding:6px 12px;border-radius:999px;
+        font-size:12px;color:var(--gold);background:rgba(20,48,36,.85);border:1px solid var(--line);
+        box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none;user-select:none;opacity:.9}
 
   /* ============================================================
      📱 移动端自适应（≤ 640px，覆盖绝大多数手机竖屏）
@@ -292,6 +296,9 @@
 
 <!-- ===== 雪花层（纯装饰，不拦截点击） ===== -->
 <canvas id="snowLayer" aria-hidden="true"></canvas>
+
+<!-- 右下角使用人次（注册用户数，每天最多刷新一次） -->
+<div class="usage-badge" id="usageBadge" style="display:none"></div>
 
 <div class="wrap">
 
@@ -721,6 +728,7 @@ const I18N = {
     'public.list': '收到的祝福',
     'public.foot1': '想拥有自己的祝福日历？',
     'public.foot2': '注册 / 登录',
+    'stats.users': '已有 {n} 人使用过',
     'inviteBox': '🔑 你的邀请码：<b style="color:var(--gold)">{code}</b><br>好友注册时填上，会向你发送好友申请，你同意后成为好友。',
     'alert.share': '已复制你的分享链接：\n\n{url}\n\n发给好友，TA 可以在任何日期给你写祝福！',
     'alert.shareUrl': '已复制分享链接：\n{url}',
@@ -734,7 +742,7 @@ const I18N = {
     'sec.save': '保存',
     'sec.ok': '已保存，忘记密码时可以用它重置',
     'sec.has': '当前的安全问题是：',
-    'sec.overwrite': '注意：保存后会用新的安全问题和答案覆盖原来的，旧答案将失效。',
+    'sec.overwrite': '注意：保存后会用覆盖原来的，旧安全问题和回答将失效。',
     'sec.none': '你还没有设置安全问题，建议现在补上，否则忘记密码将无法自助找回。',
     'sec.needPw': '请输入当前密码',
     'forgot.title': '找回密码',
@@ -873,6 +881,7 @@ const I18N = {
     'public.list': 'wishes received',
     'public.foot1': 'Want your own calendar?',
     'public.foot2': 'Sign up / Log in',
+    'stats.users': '{n} people have joined',
     'inviteBox': '🔑 Your invite code: <b style="color:var(--gold)">{code}</b><br>Friends who enter it will send you a friend request — accept it to become friends.',
     'alert.share': 'Share link copied:\n\n{url}\n\nSend it to a friend — they can write wishes on any date!',
     'alert.shareUrl': 'Share link copied:\n{url}',
@@ -1082,6 +1091,10 @@ const RealAPI = {
     const data = await safeJson(r);
     return Array.isArray(data) ? data : (data.list || []);
   },
+  async stats(){
+    const r = await fetch(API_BASE+'/stats', { headers: { 'Accept': 'application/json' } });
+    return safeJson(r);
+  },
   async search(kw){
     const r = await fetch(API_BASE+'/users/search?kw='+encodeURIComponent(kw),
       { credentials:'include', headers: authHeaders() });
@@ -1238,6 +1251,7 @@ function applyI18n(){
   setTxt('prevY', 'btn.prevY'); setTxt('nextY', 'btn.nextY'); setTxt('todayBtn', 'btn.today');
   setTxt('btnSave', 'btn.save'); setTxt('btnShare', 'btn.share'); setTxt('btnSearch', 'btn.search');
   setTxt('btnFbSubmit', 'btn.fbSubmit');
+  paintUsageBadge();
   setTxt('btnSecurity', 'btn.security');
 
   syncLangSwitches();
@@ -2284,9 +2298,40 @@ function hidePwInput(id){
   if(w && w.classList && w.classList.contains('pwwrap')) w.style.display = 'none';
 }
 
+/* -------------------- 右下角使用人次（注册用户数，每天最多刷新一次） -------------------- */
+const USAGE_KEY = 'wd_usage';
+let usageCount = null;
+
+async function initUsageBadge(){
+  const today = todayKey();          // 按 Asia/Shanghai 的「今天」判断缓存是否过期
+  try{
+    const c = JSON.parse(localStorage.getItem(USAGE_KEY) || 'null');
+    if(c && c.date === today && typeof c.users === 'number') usageCount = c.users;
+  }catch(e){}
+  if(usageCount === null){
+    try{
+      const d = await API.stats();
+      if(d && typeof d.users === 'number'){
+        usageCount = d.users;
+        try{ localStorage.setItem(USAGE_KEY, JSON.stringify({ date: today, users: usageCount })); }catch(e){}
+      }
+    }catch(e){}
+  }
+  paintUsageBadge();
+}
+
+function paintUsageBadge(){
+  const el = $('usageBadge');
+  if(!el) return;
+  if(usageCount == null || usageCount <= 0){ el.style.display = 'none'; return; }
+  el.textContent = tf('stats.users', { n: usageCount });
+  el.style.display = 'block';
+}
+
 (async function init(){
   initPwEyes();
   applyI18n();
+  initUsageBadge();
   Snow.init();
 
   // 先让服务端确认 token 是否仍然有效（过期 / 改密码后会失效），不再盲信 localStorage
