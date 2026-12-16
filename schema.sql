@@ -25,9 +25,9 @@ CREATE TABLE IF NOT EXISTS wishes (
   created_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
 
--- ✅ 登录用户的 upsert（on conflict(from_id,to_id,date)）依赖这个唯一索引；
---    缺了它写入会变成重复插入而不是覆盖。
-CREATE UNIQUE INDEX IF NOT EXISTS idx_wishes_from_to_date ON wishes (from_id, to_id, date);
+-- 同一个人同一天可以写多条祝福，因此不再需要 (from_id,to_id,date) 唯一索引。
+-- 老库如果还有这个唯一索引，需要执行：DROP INDEX IF EXISTS idx_wishes_from_to_date;
+CREATE INDEX        IF NOT EXISTS idx_wishes_from_to_date ON wishes (from_id, to_id, date);
 CREATE INDEX        IF NOT EXISTS idx_wishes_to_date      ON wishes (to_id, date);
 CREATE INDEX        IF NOT EXISTS idx_wishes_from         ON wishes (from_id);
 

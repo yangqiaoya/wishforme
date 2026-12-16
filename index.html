@@ -150,8 +150,10 @@
   .day.has .n{color:var(--gold);font-weight:700}
   .day.recv{border:1.5px solid var(--pri);background:linear-gradient(135deg, rgba(196,30,58,.12), transparent)}
   .day.recv .n{color:var(--pri);font-weight:700}
-  .day .dot{position:absolute;top:5px;right:5px;width:7px;height:7px;
-       border-radius:50%;background:var(--pri);box-shadow:0 0 4px rgba(196,30,58,.6)}
+  /* 日期格子上的条数数字（红色徽章） */
+  .day .cnt{position:absolute;top:4px;right:4px;min-width:16px;height:16px;padding:0 4px;
+       border-radius:9px;background:var(--pri);color:#fff;font-size:10px;font-weight:700;
+       line-height:16px;text-align:center;box-shadow:0 0 4px rgba(196,30,58,.6)}
   .day .prev{font-size:10px;color:var(--txt);margin-top:auto;line-height:1.3;
        overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .cal-tip{margin-top:10px;font-size:12px;color:var(--red);min-height:0}
@@ -245,7 +247,7 @@
     .wd{font-size:10px;padding:3px 0}
     .day{aspect-ratio:1/1;border-radius:6px;padding:3px}
     .day .n{font-size:11px}
-    .day .dot{width:5px;height:5px;top:3px;right:3px}
+    .day .cnt{min-width:14px;height:14px;font-size:9px;line-height:14px;top:2px;right:2px;padding:0 3px}
     .day .prev{font-size:0;display:none}     /* 格子太小，隐藏预览文字 */
 
     /* --- 卡片列表 --- */
@@ -706,6 +708,8 @@ const I18N = {
     'modal.wish': '🎄 写下祝福', 'modal.gift': '🎁 送份圣诞祝福',
     'modal.sentTo': '送给', 'modal.myself': '我自己',
     'modal.wishesOnDay': '🎁 当天的祝福', 'modal.myWishesOnDay': '✍️ 我写给TA的祝福',
+    'modal.lockedTitle': '🔒 还没解锁',
+    'modal.lockedTip': '这一天的祝福要等到当天才能查看，现在可以先写下你想说的话。',
     'empty.mine': '还没写过祝福<br>去「祝福日历」点一个日期试试',
     'empty.recv': '还没收到祝福', 'empty.recvBtn': '🎁 点这里复制链接发给好友',
     'empty.friends': '还没有好友<br><span style="opacity:.7">去上面搜索账号或昵称，或把邀请码发给好友</span>',
@@ -860,6 +864,8 @@ const I18N = {
     'modal.wish': '🎄 Write a wish', 'modal.gift': '🎁 Send a wish',
     'modal.sentTo': 'To', 'modal.myself': 'Myself',
     'modal.wishesOnDay': '🎁 Wishes on this day', 'modal.myWishesOnDay': '✍️ My wishes to them',
+    'modal.lockedTitle': '🔒 Not unlocked yet',
+    'modal.lockedTip': 'Wishes for this day unlock on that day. You can write yours now.',
     'empty.mine': 'No wishes yet<br>Tap a date on the calendar',
     'empty.recv': 'No wishes received yet', 'empty.recvBtn': '🎁 Copy your share link',
     'empty.friends': 'No friends yet<br><span style="opacity:.7">Search above or share your invite code</span>',
@@ -1063,6 +1069,8 @@ const RealAPI = {
       mine: (data && data.mine) || {},
       friends: (data && data.friends) || [],
       received: (data && data.received) || {},
+      counts: (data && data.counts) || {},
+      recvCounts: (data && data.recvCounts) || {},
     };
   },
   async publicWishes(token, year, month1, visitorName){
@@ -1074,7 +1082,7 @@ const RealAPI = {
     const r = await fetch(url, { credentials:'include', headers: authHeaders() });
     const data = await safeJson(r);
     if(!data || (!data.list && !data.owner)) return null;
-    return { owner: data.owner || '', username: data.username || '', list: data.list || [] };
+    return { owner: data.owner || '', username: data.username || '', list: data.list || [], counts: data.counts || {} };
   },
   async publicSaveWish(token, date, text, visitorName){
     const safeToken = String(token || '').trim().replace(/[\s\uFEFF\u200B-\u200D]/g, '');
@@ -1469,38 +1477,32 @@ async function renderCalendar(){
   $('monthLabel').textContent = monthTitle(y, m);
   $('wdRow').innerHTML = t('week').map(w => '<div class="wd">'+esc(w)+'</div>').join('');
 
-  let data = { mine:{}, friends:[], received:{} }, loadErr = null;
+  let data = { mine:{}, friends:[], received:{}, counts:{}, recvCounts:{} }, loadErr = null;
   try{ data = await API.calendar(y, m + 1); }
-  catch(e){ loadErr = trErr(e && e.message ? e.message : t('msg.loadFail')); data = { mine:{}, friends:[], received:{} }; }
+  catch(e){ loadErr = trErr(e && e.message ? e.message : t('msg.loadFail')); data = { mine:{}, friends:[], received:{}, counts:{}, recvCounts:{} }; }
   calendarData = data;
 
   const first = new Date(y, m, 1).getDay();
   const days  = new Date(y, m + 1, 0).getDate();
   const today = todayKey();
-  const fmap  = {};
-  (data.friends || []).forEach(f => { (fmap[f.date] = fmap[f.date] || []).push(f); });
+  const counts = data.counts || {}, recvCounts = data.recvCounts || {};
 
   let html = '';
   for(let i = 0; i < first; i++) html += '<div class="day blank"></div>';
   for(let d = 1; d <= days; d++){
     const ds = y + '-' + pad(m + 1) + '-' + pad(d);
-    const hasMine = !!data.mine && !!data.mine[ds];
-    const recvList = fmap[ds] || [];
-    const hasRecv = recvList.length > 0;
-    const cls = [ hasMine ? 'has' : '', hasRecv ? 'recv' : '', ds === today ? 'today' : '' ].filter(Boolean).join(' ');
+    const total = counts[ds] || 0;
+    const recvN = recvCounts[ds] || 0;
+    // 数字徽章：几条祝福就写几，超过 99 显示 99+
+    const badge = total > 0 ? '<span class="cnt">' + (total > 99 ? '99+' : total) + '</span>' : '';
+    const cls = [ total > 0 ? 'has' : '', recvN > 0 ? 'recv' : '', ds === today ? 'today' : '' ].filter(Boolean).join(' ');
 
     let inner = '';
     if(ds === today) inner += '<span class="todaytag">' + esc(t('cal.today')) + '</span>';
-    if(hasMine) inner += '<span class="prev">'+esc(data.mine[ds])+'</span>';
-    if(hasRecv){
-      const names = recvList.slice(0, 3).map(f => esc(f.ownerName)).join('、');
-      const more  = recvList.length > 3 ? (' 等' + recvList.length + (LANG === 'zh' ? '人' : ' more')) : '';
-      inner += '<span class="prev" style="color:var(--pri)">🎁 ' + names + more + ' ' + t('wish.from') + '</span>';
-    }
 
     html += '<div class="day ' + cls + '" data-date="' + ds + '">' +
       '<span class="n">' + (LANG === 'zh' ? d + ' 日' : d) + '</span>' +
-      ((hasMine || hasRecv) ? '<span class="dot"></span>' : '') + inner + '</div>';
+      badge + inner + '</div>';
   }
   $('calGrid').innerHTML = html;
   $('calTip').textContent = loadErr ? (t('msg.calFail') + '：' + loadErr) : '';
@@ -1526,8 +1528,11 @@ function dispDate(date){
 async function openModal(date, publicMode){
   editingDate = date;
   modalPublic = !!publicMode;
-  const viewOnly = date < todayKey();   // 过去的日期：只读，不能再写
-  $('modalTitle').textContent = viewOnly ? t('modal.wishesOnDay')
+  const today = todayKey();
+  const viewOnly = date < today;   // 过去的日期：只读，不能再写
+  const locked = date > today;     // 未来的日期：看不到具体祝福，当天才解锁
+  $('modalTitle').textContent = locked ? t('modal.lockedTitle')
+                       : viewOnly ? t('modal.wishesOnDay')
                        : (modalPublic ? t('modal.gift') : t('modal.wish'));
   $('modalSub').textContent   = (modalPublic ? (t('modal.sentTo') + ' ' + publicToken + ' · ') : '') + dispDate(date);
   $('wishMsg').textContent = '';
@@ -1549,15 +1554,15 @@ async function openModal(date, publicMode){
     if(modalPublic){
       const vName = !me ? LS.get(VISITOR_KEY, '') : '';
       const all = await API.publicWishes(publicToken, publicCur.getFullYear(), publicCur.getMonth() + 1, vName);
-      if(all){ const hit = (all.list || []).find(w => w.date === date); if(hit) text = hit.text; }
+      if(all){ const hits = (all.list || []).filter(w => w.date === date); if(hits.length) text = hits[hits.length - 1].text; }
     }else{
-      const l = await API.myWishes(); const hit = (l || []).find(w => w.date === date);
-      if(hit) text = hit.text;
+      const mineList = (calendarData.mine && calendarData.mine[date]) || [];
+      if(mineList.length) text = mineList[mineList.length - 1];
     }
   }catch(e){}
   $('wishText').value = text;
 
-  renderDayWishes(date, modalPublic, viewOnly);
+  renderDayWishes(date, modalPublic, viewOnly, locked);
   show('mask', 'flex');
 }
 
@@ -1567,8 +1572,17 @@ function fromLabel(w){
   return (w && w.fromName) || t('wish.anon');
 }
 
-function renderDayWishes(date, isPublic, viewOnly){
+function renderDayWishes(date, isPublic, viewOnly, locked){
   const box = $('dayWishesList');
+
+  // 未来日期：只显示锁定提示，看不到具体内容（当天才解锁）
+  if(locked){
+    box.innerHTML = '<div class="dw-item" style="color:var(--gold);text-align:center;border-style:dashed">' +
+      esc(t('modal.lockedTip')) + '</div>';
+    box.style.display = 'block';
+    return;
+  }
+
   let items = [];
 
   if(isPublic){
@@ -1577,13 +1591,13 @@ function renderDayWishes(date, isPublic, viewOnly){
       return Object.assign({}, w, { fromName: isMine ? t('modal.myself') : (w.fromName || t('wish.anon')), isMine });
     });
   }else{
-    const mineText = calendarData.mine && calendarData.mine[date];
-    const mineList = mineText ? [{ fromName: t('modal.myself'), text: mineText, isMine: true }] : [];
+    const mineTexts = (calendarData.mine && calendarData.mine[date]) || [];
+    const mineList = mineTexts.map(text => ({ fromName: t('modal.myself'), text, isMine: true }));
     // 后端已过滤自己写给自己的；这里再按文本兜底去重，避免旧数据重复展示
     let recvList = (calendarData.received && calendarData.received[date]) || [];
-    if(mineText && me){
+    if(mineTexts.length && me){
       const myName = me.nickname || me.username;
-      recvList = recvList.filter(r => !(r.text === mineText && r.fromName === myName));
+      recvList = recvList.filter(r => !(mineTexts.includes(r.text) && r.fromName === myName));
     }
     items = [...mineList, ...recvList];
   }
@@ -2143,17 +2157,17 @@ function renderPublicCalendar(data){
   const today = todayKey();
   const dayMap = {};
   (data.list || []).forEach(w => { (dayMap[w.date] = dayMap[w.date] || []).push(w); });
+  const counts = data.counts || {};
 
   let gridHtml = '';
   for(let i = 0; i < first; i++) gridHtml += '<div class="day blank"></div>';
   for(let d = 1; d <= days; d++){
     const ds = y + '-' + pad(m + 1) + '-' + pad(d);
-    const items = dayMap[ds] || [];
-    gridHtml += '<div class="day ' + (items.length ? 'has' : '') + ' ' + (ds === today ? 'today' : '') + '" data-date="' + ds + '">' +
+    const n = counts[ds] || 0;
+    gridHtml += '<div class="day ' + (n ? 'has' : '') + ' ' + (ds === today ? 'today' : '') + '" data-date="' + ds + '">' +
       '<span class="n">' + (LANG === 'zh' ? d + ' 日' : d) + '</span>' +
+      (n ? '<span class="cnt">' + (n > 99 ? '99+' : n) + '</span>' : '') +
       (ds === today ? '<span class="todaytag">' + esc(t('cal.today')) + '</span>' : '') +
-      (items.length ? '<span class="dot"></span>' : '') +
-      (items.length ? '<span class="prev" style="color:var(--pink)">' + esc(fromLabel(items[0])) + ': ' + esc(items[0].text.slice(0,30)) + '</span>' : '') +
       '</div>';
   }
 

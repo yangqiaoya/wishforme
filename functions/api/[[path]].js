@@ -175,17 +175,29 @@ async function ensureFriendReq(DB) {
 
 /* ---------------- 游客留言写入 ----------------
    正常库 wishes.from_id 可空，游客留言存 null。
-   早期手动建的库 from_id 是 NOT NULL，写 null 会报 500（线上已确认是这个问题）：
-   此时退化成负数「伪 id」，保证不与真实用户冲突、同一天多个游客也不会撞唯一索引。 */
+   早期手动建的库可能 from_id 既是 NOT NULL 又挂了外键，写 null / 负数都会失败：
+   null 撞 NOT NULL，负数撞 FOREIGN KEY。后者无法在代码层绕过（唯一索引还限制同一天多游客），
+   只能修表结构，这里返回明确提示。 */
 async function insertGuestWish(DB, toId, name, date, text) {
   const sql = 'insert into wishes (from_id,to_id,from_name,date,text,wish_type) values (?,?,?,?,?,?)';
   try {
     await DB.prepare(sql).bind(null, toId, name, date, text, 'bless').run();
+    return;
   } catch (e) {
     const msg = String(e && e.message ? e.message : e);
     if (!/NOT NULL/i.test(msg)) throw e;
+  }
+  try {
     const ghostId = -(Date.now() * 1000 + Math.floor(Math.random() * 1000));
     await DB.prepare(sql).bind(ghostId, toId, name, date, text, 'bless').run();
+  } catch (e) {
+    const msg = String(e && e.message ? e.message : e);
+    if (/FOREIGN KEY/i.test(msg)) {
+      const err2 = new Error('游客留言暂不可用：需要先修复数据库表结构（wishes.from_id 允许为空并去掉外键），详见给站长的迁移 SQL');
+      err2.code = 'GUEST_SCHEMA';
+      throw err2;
+    }
+    throw e;
   }
 }
 
@@ -453,10 +465,16 @@ async function handle(context) {
       if (trimmedText.length > MAX_WISH) return err(400, `祝福太长啦（最多 ${MAX_WISH} 字）`);
 
       if (user) {
-        await DB.prepare(
-          'insert into wishes (from_id,to_id,from_name,date,text,wish_type) values (?,?,?,?,?,?) ' +
-          'on conflict(from_id,to_id,date) do update set text=excluded.text, created_at=unixepoch()'
-        ).bind(user.id, u.id, null, date, trimmedText, 'bless').run();
+        // 同一天可以写多条，不再覆盖更新
+        try {
+          await DB.prepare(
+            'insert into wishes (from_id,to_id,from_name,date,text,wish_type) values (?,?,?,?,?,?)'
+          ).bind(user.id, u.id, null, date, trimmedText, 'bless').run();
+        } catch (e) {
+          if (/UNIQUE constraint/i.test(String(e && e.message ? e.message : e)))
+            return err(409, '同一天写多条需要先在 D1 执行：DROP INDEX IF EXISTS idx_wishes_from_to_date;');
+          throw e;
+        }
       } else {
         const name = String(visitorName || '').trim().slice(0, 20);
         if (!name) return err(400, '请填写你的昵称');
@@ -472,11 +490,12 @@ async function handle(context) {
       return json({ ok: true });
     }
 
-    // GET —— 只返回「我」写给主人的（隔离）
+    // GET —— 只返回「我」写给主人的（隔离）；未来日期只给条数，当天才解锁
     if (req.method === 'GET') {
       const y = parseInt(url.searchParams.get('year') || '0', 10);
       const m = parseInt(url.searchParams.get('month') || '0', 10);
       const pre = (y && m >= 1 && m <= 12) ? `${y}-${String(m).padStart(2, '0')}%` : null;
+      const today = todayStr();
 
       // 一次 join 取到登录用户昵称，避免逐条查 users（N+1）
       const base = 'select w.id,w.date,w.text,w.from_id,w.from_name,w.wish_type,u.nickname ' +
@@ -488,11 +507,13 @@ async function handle(context) {
       } else {
         const visitorName = (url.searchParams.get('visitorName') || '').trim();
         if (!visitorName) {
-          return json({ owner: u.nickname || u.username, username: u.username, list: [] });
+          return json({ owner: u.nickname || u.username, username: u.username, list: [], counts: {} });
         }
         sql = base + ' and w.from_name=?';
         params = [u.id, visitorName.slice(0, 20)];
       }
+      // 未来日期的内容不返回，只统计条数
+      sql += ' and w.date<=?'; params.push(today);
       if (pre) { sql += ' and w.date like ?'; params.push(pre); }
       sql += ' order by w.date limit 500';
 
@@ -501,7 +522,19 @@ async function handle(context) {
         id: w.id, date: w.date, text: w.text,
         fromId: w.from_id, fromName: w.from_name || w.nickname || '匿名', type: w.wish_type,
       }));
-      return json({ owner: u.nickname || u.username, username: u.username, list: results });
+
+      // 当月每天的条数（含未来日期，仅用于格子上的数字）
+      let cntSql = 'select date,count(*) as n from wishes where to_id=?';
+      const cntParams = [u.id];
+      if (user) { cntSql += ' and from_id=?'; cntParams.push(user.id); }
+      else { cntSql += ' and from_name=?'; cntParams.push((url.searchParams.get('visitorName') || '').trim().slice(0, 20)); }
+      if (pre) { cntSql += ' and date like ?'; cntParams.push(pre); }
+      cntSql += ' group by date';
+      const cnt = await DB.prepare(cntSql).bind(...cntParams).all();
+      const counts = {};
+      (cnt.results || []).forEach(c => { counts[c.date] = c.n; });
+
+      return json({ owner: u.nickname || u.username, username: u.username, list: results, counts });
     }
 
     return err(405, 'method not allowed');
@@ -578,11 +611,17 @@ async function handle(context) {
 
     const pre = `${y}-${String(m).padStart(2, '0')}`;
     const today = todayStr();
-    const mine = await env.DB.prepare(
-      'select date,text,wish_type from wishes where from_id=? and date like ?'
+    const DB = requireDB(env);
+
+    // 我写的（同一天可以多条）
+    const mine = await DB.prepare(
+      'select date,text,wish_type from wishes where from_id=? and date like ? order by id'
     ).bind(user.id, pre + '%').all();
-    // 收到的祝福：排除自己写给自己的（已在 mine 里以「我自己」展示，避免重复）
-    const rec = await env.DB.prepare(
+    const mineMap = {};
+    (mine.results || []).forEach(r => { (mineMap[r.date] = mineMap[r.date] || []).push(r.text); });
+
+    // 收到的明细：只返回「今天及以前」；未来日期只给条数（当天才解锁）
+    const rec = await DB.prepare(
       'select w.date,w.text,w.wish_type,w.from_name,u.nickname from wishes w ' +
       'left join users u on u.id=w.from_id where w.to_id=? and w.date like ? and w.date<=? ' +
       'and (w.from_id is null or w.from_id<>?)'
@@ -593,9 +632,25 @@ async function handle(context) {
       fromName: r.from_name || r.nickname || '匿名',
     }));
 
+    // 按日期统计条数：自己的 + 别人写的（含未来日期，仅用于日历上的数字）
+    const mineCnt = await DB.prepare(
+      'select date,count(*) as n from wishes where from_id=? and date like ? group by date'
+    ).bind(user.id, pre + '%').all();
+    const recvCnt = await DB.prepare(
+      'select date,count(*) as n from wishes where to_id=? and date like ? and (from_id is null or from_id<>?) group by date'
+    ).bind(user.id, pre + '%', user.id).all();
+    const counts = {}, recvCounts = {};
+    (mineCnt.results || []).forEach(r => { counts[r.date] = (counts[r.date] || 0) + r.n; });
+    (recvCnt.results || []).forEach(r => {
+      recvCounts[r.date] = (recvCounts[r.date] || 0) + r.n;
+      counts[r.date] = (counts[r.date] || 0) + r.n;
+    });
+
     return json({
-      mine: Object.fromEntries((mine.results || []).map(r => [r.date, r.text])),
+      mine: mineMap,
       received: recList.reduce((a, r) => ((a[r.date] = a[r.date] || []).push(r), a), {}),
+      counts,
+      recvCounts,
       friends: recList.map(r => ({ date: r.date, text: r.text, ownerName: r.fromName })),
     });
   }
@@ -615,10 +670,16 @@ async function handle(context) {
       if (!target) return err(400, '收件人不存在');
     }
     const wishType = (type === 'bless' || type === 'praise') ? type : 'bless';
-    await env.DB.prepare(
-      'insert into wishes (from_id,to_id,from_name,date,text,wish_type) values (?,?,?,?,?,?) ' +
-      'on conflict(from_id,to_id,date) do update set text=excluded.text, wish_type=excluded.wish_type, created_at=unixepoch()'
-    ).bind(user.id, to, null, date, trimmedText, wishType).run();
+    // 同一天可以写多条，不再覆盖更新
+    try {
+      await env.DB.prepare(
+        'insert into wishes (from_id,to_id,from_name,date,text,wish_type) values (?,?,?,?,?,?)'
+      ).bind(user.id, to, null, date, trimmedText, wishType).run();
+    } catch (e) {
+      if (/UNIQUE constraint/i.test(String(e && e.message ? e.message : e)))
+        return err(409, '同一天写多条需要先在 D1 执行：DROP INDEX IF EXISTS idx_wishes_from_to_date;');
+      throw e;
+    }
     return json({ ok: true });
   }
 
