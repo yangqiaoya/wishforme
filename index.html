@@ -182,8 +182,10 @@
   .pool-tip{font-size:12px;color:var(--sub);line-height:1.7;margin-bottom:12px}
   .pool-compose{border:1px solid var(--line);border-radius:11px;padding:12px;background:#0a1a12;margin-bottom:16px}
   .pool-compose textarea{min-height:84px}
-  .pool-idrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
   .pool-idlabel{font-size:12px;color:var(--sub)}
+  .pool-headtools{align-items:center}
+  .pool-sendrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .pool-sendrow .msg{margin:0;flex:1;min-width:120px}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
   .seg-btn{width:auto;margin:0;padding:5px 12px;font-size:12px;border-radius:0;background:transparent;
        color:var(--sub);box-shadow:none;letter-spacing:0;font-weight:500}
@@ -431,22 +433,22 @@
     <div class="panel" id="tab-pool" style="display:none">
       <div class="calhead" style="margin-bottom:12px">
         <h2 style="font-size:17px" data-i18n="pool.title"></h2>
-        <div class="nav">
+        <div class="nav pool-headtools">
           <button class="ghost" id="poolRefresh" style="width:auto" data-i18n="pool.refresh"></button>
-        </div>
-      </div>
-      <div class="pool-tip" data-i18n="pool.tip"></div>
-      <div class="pool-compose">
-        <textarea id="poolText" data-i18n-ph="pool.placeholder"></textarea>
-        <div class="pool-idrow">
           <span class="pool-idlabel" data-i18n="pool.identity"></span>
           <div class="seg" id="poolIdentity">
             <button type="button" class="seg-btn on" data-guest="0" data-i18n="pool.asMe"></button>
             <button type="button" class="seg-btn" data-guest="1" data-i18n="pool.asGuest"></button>
           </div>
           <input id="poolGuestName" data-i18n-ph="pool.guestName" style="display:none;width:auto;min-width:120px;max-width:180px">
-          <button id="poolSend" class="pool-send" data-i18n="pool.send"></button>
+        </div>
+      </div>
+      <div class="pool-tip" data-i18n="pool.tip"></div>
+      <div class="pool-compose">
+        <textarea id="poolText" data-i18n-ph="pool.placeholder"></textarea>
+        <div class="pool-sendrow">
           <span class="msg" id="poolMsg"></span>
+          <button id="poolSend" class="pool-send" data-i18n="pool.send"></button>
         </div>
       </div>
       <div id="poolList"></div>
@@ -772,7 +774,7 @@ const I18N = {
     'fb.replyTitle': '回复这条反馈', 'fb.delConfirm': '删除这条反馈？',
     'fb.unreadCount': '未读 {n} 条', 'fb.on': '提交于',
     'pool.title': '🌌 公共祝福池',
-    'pool.tip': '把今天的小确幸写下来，所有登录的小伙伴都能看到，并会用弹幕给你夸夸。发表和夸夸都可以选游客身份。',
+    'pool.tip': '把今天的小确幸写下来，所有登录的小伙伴都能看到，并会用弹幕给你夸夸。右上角可切换用账号昵称或游客身份发表。',
     'pool.placeholder': '分享一件开心的事，比如：我今天考了 100 分，好开心！',
     'pool.identity': '发表身份',
     'pool.asMe': '用我的昵称',
@@ -960,7 +962,7 @@ const I18N = {
     'fb.replyTitle': 'Reply to this feedback', 'fb.delConfirm': 'Delete this feedback?',
     'fb.unreadCount': '{n} unread', 'fb.on': 'Submitted',
     'pool.title': '🌌 Public Blessing Pool',
-    'pool.tip': 'Share a little joy from today — every signed-in user can see it and send you praise in a scrolling pool. You can post and praise as a guest too.',
+    'pool.tip': 'Share a little joy from today — every signed-in user can see it and send you praise in a scrolling pool. Use the switch at the top right to post as your nickname or as a guest.',
     'pool.placeholder': 'Share something happy, e.g. I got 100 on my exam today!',
     'pool.identity': 'Post as',
     'pool.asMe': 'My nickname',
