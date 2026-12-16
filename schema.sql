@@ -61,3 +61,26 @@ CREATE TABLE IF NOT EXISTS feedback (
 );
 
 CREATE INDEX IF NOT EXISTS idx_feedback_user ON feedback (user_id);
+
+-- 公共祝福池：登录用户发表的公开祝福（可选用游客昵称展示）
+CREATE TABLE IF NOT EXISTS blessing_pool (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id      INTEGER NOT NULL,              -- 发表者账号 id（游客身份也记录，用于删除权限）
+  display_name TEXT    NOT NULL,              -- 展示昵称：账号昵称或游客昵称
+  is_guest     INTEGER NOT NULL DEFAULT 0,    -- 1 = 以游客身份展示
+  content      TEXT    NOT NULL,
+  created_at   INTEGER NOT NULL DEFAULT (unixepoch())
+);
+
+-- 每条祝福下面的夸夸（弹幕池）
+CREATE TABLE IF NOT EXISTS pool_praises (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  pool_id      INTEGER NOT NULL,
+  user_id      INTEGER NOT NULL,
+  display_name TEXT    NOT NULL,
+  is_guest     INTEGER NOT NULL DEFAULT 0,
+  content      TEXT    NOT NULL,
+  created_at   INTEGER NOT NULL DEFAULT (unixepoch())
+);
+
+CREATE INDEX IF NOT EXISTS idx_pool_praises_pool ON pool_praises (pool_id);

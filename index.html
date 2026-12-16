@@ -175,6 +175,46 @@
        background:rgba(245,196,81,.06);font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
   .fb-reply b{color:var(--gold)}
 
+  /* ===== 公共祝福池 ===== */
+  .tab.pool{border-color:rgba(245,196,81,.55);color:var(--gold);
+       background:linear-gradient(135deg,rgba(245,196,81,.12),rgba(196,30,58,.12))}
+  .tab.pool.on{background:linear-gradient(135deg,var(--gold),#e8a72b);color:#3a1a05;border-color:var(--gold)}
+  .pool-tip{font-size:12px;color:var(--sub);line-height:1.7;margin-bottom:12px}
+  .pool-compose{border:1px solid var(--line);border-radius:11px;padding:12px;background:#0a1a12;margin-bottom:16px}
+  .pool-compose textarea{min-height:84px}
+  .pool-idrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .pool-idlabel{font-size:12px;color:var(--sub)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .seg-btn{width:auto;margin:0;padding:5px 12px;font-size:12px;border-radius:0;background:transparent;
+       color:var(--sub);box-shadow:none;letter-spacing:0;font-weight:500}
+  .seg-btn:hover{transform:none;box-shadow:none;color:var(--gold)}
+  .seg-btn.on{background:var(--pri);color:#fff}
+  .pool-send{width:auto;margin:0;padding:7px 20px;font-size:13px}
+  .pool-card{border:1px solid var(--line);border-left:3px solid var(--pri);border-radius:11px;
+       padding:14px;background:#0a1a12;margin-bottom:14px}
+  .pool-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;
+       font-size:12px;color:var(--sub)}
+  .pool-head b{color:var(--gold);font-size:13px}
+  .pool-tag{padding:1px 7px;border-radius:999px;font-size:10px;border:1px solid var(--line);color:var(--sub)}
+  .pool-tag.guest{color:var(--pink);border-color:rgba(255,107,157,.45);background:rgba(255,107,157,.08)}
+  .pool-head .pool-del{width:auto;margin:0 0 0 auto;padding:3px 9px;font-size:11px}
+  .pool-text{font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+  .dm-box{position:relative;height:84px;overflow:hidden;border:1px dashed var(--line);border-radius:9px;
+       background:rgba(255,255,255,.02);margin-top:10px}
+  .dm-item{position:absolute;left:100%;top:0;white-space:nowrap;padding:3px 10px;border-radius:999px;
+       font-size:12px;line-height:1.5;color:var(--txt);background:rgba(245,196,81,.1);
+       border:1px solid rgba(245,196,81,.35);
+       animation-name:dm-move;animation-timing-function:linear;animation-iteration-count:infinite;
+       will-change:transform}
+  .dm-item.guest{background:rgba(255,107,157,.1);border-color:rgba(255,107,157,.4)}
+  .dm-box:hover .dm-item{animation-play-state:paused}
+  .dm-empty{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;
+       align-items:center;justify-content:center;color:var(--sub);font-size:12px}
+  @keyframes dm-move{from{transform:translateX(0)}to{transform:translateX(calc(-100vw - 100%))}}
+  .pool-reply{display:flex;gap:8px;margin-top:10px}
+  .pool-reply input{flex:1;min-width:0;font-size:13px;padding:8px 10px}
+  .pool-reply button{width:auto;margin:0;padding:7px 16px;font-size:13px}
+
   /* ===== 弹窗 ===== */
   .mask{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.7);display:none;
         align-items:center;justify-content:center;padding:20px;z-index:50;
@@ -233,7 +273,7 @@
     .top .who{font-size:13px;width:100%;text-align:center;order:-1}
     .topright{width:100%;justify-content:center}
     .tabs{width:100%;justify-content:center}
-    .tab{padding:6px 10px;font-size:13px;flex:1;text-align:center;min-width:0}
+    .tab{padding:6px 10px;font-size:13px;flex:1 1 auto;text-align:center;min-width:0;white-space:nowrap}
 
     /* --- 面板通用 --- */
     .panel{padding:14px;border-radius:10px}
@@ -354,6 +394,7 @@
       <div class="who" id="whoBox"></div>
       <div class="tabs" role="tablist">
         <div class="tab on" role="tab" tabindex="0" data-tab="cal" data-i18n="tab.cal"></div>
+        <div class="tab pool" role="tab" tabindex="0" data-tab="pool" data-i18n="tab.pool"></div>
         <div class="tab" role="tab" tabindex="0" data-tab="mine" data-i18n="tab.mine"></div>
         <div class="tab" role="tab" tabindex="0" data-tab="received" data-i18n="tab.recv"></div>
         <div class="tab" role="tab" tabindex="0" data-tab="friends" data-i18n="tab.friends"></div>
@@ -384,6 +425,31 @@
       <div class="cal-tip" id="calTip"></div>
       <!-- 使用人次（日历面板右下角） -->
       <div style="text-align:right"><div class="usage-badge" id="usageBadge" style="display:none"></div></div>
+    </div>
+
+    <!-- 公共祝福池 -->
+    <div class="panel" id="tab-pool" style="display:none">
+      <div class="calhead" style="margin-bottom:12px">
+        <h2 style="font-size:17px" data-i18n="pool.title"></h2>
+        <div class="nav">
+          <button class="ghost" id="poolRefresh" style="width:auto" data-i18n="pool.refresh"></button>
+        </div>
+      </div>
+      <div class="pool-tip" data-i18n="pool.tip"></div>
+      <div class="pool-compose">
+        <textarea id="poolText" data-i18n-ph="pool.placeholder"></textarea>
+        <div class="pool-idrow">
+          <span class="pool-idlabel" data-i18n="pool.identity"></span>
+          <div class="seg" id="poolIdentity">
+            <button type="button" class="seg-btn on" data-guest="0" data-i18n="pool.asMe"></button>
+            <button type="button" class="seg-btn" data-guest="1" data-i18n="pool.asGuest"></button>
+          </div>
+          <input id="poolGuestName" data-i18n-ph="pool.guestName" style="display:none;width:auto;min-width:120px;max-width:180px">
+          <button id="poolSend" class="pool-send" data-i18n="pool.send"></button>
+          <span class="msg" id="poolMsg"></span>
+        </div>
+      </div>
+      <div id="poolList"></div>
     </div>
 
     <!-- 我的祝福 -->
@@ -678,6 +744,7 @@ const I18N = {
     'ph.wish': '写点什么吧，比如：生日快乐，愿你所愿皆成真 🎂',
     'auth.demo': '❄️ 数据存在云端，换设备、清缓存都不会丢。<br>🎁 注册后进入圣诞日历，写下祝福并生成分享链接发给好友，大家一起写满 365 天。',
     'tab.cal': '🎄 圣诞日历', 'tab.mine': '✍️ 我写的祝福',
+    'tab.pool': '🌌 祝福池',
     'tab.recv': '🎁 收到的祝福', 'tab.friends': '❄️ 好友',
     'tab.feedback': '💬 反馈', 'tab.adminfb': '🛠 反馈管理',
     'btn.logout': '退出', 'btn.copyShare': '复制分享链接',
@@ -704,6 +771,29 @@ const I18N = {
     'fb.contact': '联系方式', 'fb.unread': '未读', 'fb.read': '已读',
     'fb.replyTitle': '回复这条反馈', 'fb.delConfirm': '删除这条反馈？',
     'fb.unreadCount': '未读 {n} 条', 'fb.on': '提交于',
+    'pool.title': '🌌 公共祝福池',
+    'pool.tip': '把今天的小确幸写下来，所有登录的小伙伴都能看到，并会用弹幕给你夸夸。发表和夸夸都可以选游客身份。',
+    'pool.placeholder': '分享一件开心的事，比如：我今天考了 100 分，好开心！',
+    'pool.identity': '发表身份',
+    'pool.asMe': '用我的昵称',
+    'pool.asGuest': '游客身份',
+    'pool.guestName': '游客昵称',
+    'pool.send': '发表',
+    'pool.refresh': '刷新',
+    'pool.praisePh': '夸夸 {name}…',
+    'pool.praiseSend': '发送',
+    'pool.empty': '还没有人发表祝福，来写下第一条吧',
+    'pool.noPraise': '还没有夸夸，来做第一个夸夸 TA 的人',
+    'pool.guestTag': '游客',
+    'pool.meTag': '我',
+    'pool.del': '删除',
+    'pool.delConfirm': '删除这条祝福和下面的所有夸夸？',
+    'pool.needText': '写点什么再发表吧',
+    'pool.needGuestName': '请填写游客昵称',
+    'pool.needPraise': '写点什么再夸夸吧',
+    'pool.sent': '已发表 ✨',
+    'pool.praised': '夸夸已送达 ✨',
+    'pool.count': '{n} 条夸夸',
     'public.friendFallback': '好友',
     'modal.wish': '🎄 写下祝福', 'modal.gift': '🎁 送份圣诞祝福',
     'modal.sentTo': '送给', 'modal.myself': '我自己',
@@ -800,6 +890,14 @@ const I18N = {
       '反馈内容不超过 2000 字': 'Feedback must be under 2000 characters',
       '联系方式不超过 200 字': 'Contact must be under 200 characters',
       '回复不超过 2000 字': 'Reply must be under 2000 characters',
+      '写点什么再发表吧': 'Write something first',
+      '内容太长啦（最多 500 字）': 'Too long (up to 500 characters)',
+      '写点什么再夸夸吧': 'Write something to praise',
+      '夸夸内容太长啦（最多 200 字）': 'Praise is too long (up to 200 characters)',
+      '请填写游客昵称': 'Please enter a guest nickname',
+      '祝福不存在': 'This blessing no longer exists',
+      '发表太频繁，请稍后再试': 'Posting too fast, please try again later',
+      '夸夸太频繁，请稍后再试': 'Too many praises, please try again later',
       '无权限': 'No permission',
       '尝试太频繁，请稍后再试': 'Too many attempts, please try again later',
       '尝试太频繁，请 10 分钟后再试': 'Too many attempts, please try again in 10 minutes',
@@ -834,6 +932,7 @@ const I18N = {
     'ph.wish': 'Write something, e.g. Merry Christmas! 🎂',
     'auth.demo': '❄️ Everything is stored in the cloud — switch devices freely.<br>🎁 Sign up, write wishes and share your link so friends can fill all 365 days with you.',
     'tab.cal': '🎄 Calendar', 'tab.mine': '✍️ My Wishes',
+    'tab.pool': '🌌 Pool',
     'tab.recv': '🎁 Received', 'tab.friends': '❄️ Friends',
     'tab.feedback': '💬 Feedback', 'tab.adminfb': '🛠 Feedback admin',
     'btn.logout': 'Log out', 'btn.copyShare': 'Copy share link',
@@ -860,6 +959,29 @@ const I18N = {
     'fb.contact': 'Contact', 'fb.unread': 'Unread', 'fb.read': 'Read',
     'fb.replyTitle': 'Reply to this feedback', 'fb.delConfirm': 'Delete this feedback?',
     'fb.unreadCount': '{n} unread', 'fb.on': 'Submitted',
+    'pool.title': '🌌 Public Blessing Pool',
+    'pool.tip': 'Share a little joy from today — every signed-in user can see it and send you praise in a scrolling pool. You can post and praise as a guest too.',
+    'pool.placeholder': 'Share something happy, e.g. I got 100 on my exam today!',
+    'pool.identity': 'Post as',
+    'pool.asMe': 'My nickname',
+    'pool.asGuest': 'Guest',
+    'pool.guestName': 'Guest nickname',
+    'pool.send': 'Publish',
+    'pool.refresh': 'Refresh',
+    'pool.praisePh': 'Praise {name}…',
+    'pool.praiseSend': 'Send',
+    'pool.empty': 'No blessings yet — be the first to share one',
+    'pool.noPraise': 'No praise yet — be the first to cheer them on',
+    'pool.guestTag': 'Guest',
+    'pool.meTag': 'Me',
+    'pool.del': 'Delete',
+    'pool.delConfirm': 'Delete this blessing and all its praise?',
+    'pool.needText': 'Write something first',
+    'pool.needGuestName': 'Please enter a guest nickname',
+    'pool.needPraise': 'Write something to praise',
+    'pool.sent': 'Published ✨',
+    'pool.praised': 'Praise sent ✨',
+    'pool.count': '{n} praises',
     'public.friendFallback': 'a friend',
     'modal.wish': '🎄 Write a wish', 'modal.gift': '🎁 Send a wish',
     'modal.sentTo': 'To', 'modal.myself': 'Myself',
@@ -1186,6 +1308,26 @@ const RealAPI = {
     const r = await fetch(API_BASE+'/admin/feedback/delete', { method:'POST', credentials:'include',
       headers: withHeaders(), body: JSON.stringify({ id }) });
     return safeJson(r);
+  },
+  async poolList(){
+    const r = await fetch(API_BASE+'/pool', { credentials:'include', headers: authHeaders() });
+    return safeJson(r);
+  },
+  async poolPost(content, asGuest, guestName){
+    const r = await fetch(API_BASE+'/pool', { method:'POST', credentials:'include',
+      headers: withHeaders(), body: JSON.stringify({ content, asGuest, guestName }) });
+    return safeJson(r);
+  },
+  async poolPraise(poolId, content, asGuest, guestName){
+    const r = await fetch(API_BASE+'/pool/'+encodeURIComponent(poolId)+'/praises',
+      { method:'POST', credentials:'include', headers: withHeaders(),
+        body: JSON.stringify({ content, asGuest, guestName }) });
+    return safeJson(r);
+  },
+  async poolDel(poolId){
+    const r = await fetch(API_BASE+'/pool/'+encodeURIComponent(poolId),
+      { method:'DELETE', credentials:'include', headers: authHeaders() });
+    return safeJson(r);
   }
 };
 const API = RealAPI;
@@ -1271,6 +1413,7 @@ function applyI18n(){
   // 动态区域按当前可见页重渲染
   if($('app') && $('app').style.display !== 'none'){
     if(curTab === 'cal')      renderCalendar();
+    if(curTab === 'pool')     renderPool();
     if(curTab === 'mine')     renderMine();
     if(curTab === 'received') renderReceived();
     if(curTab === 'friends')  renderFriends();
@@ -1437,7 +1580,7 @@ function copyShareLink(){
 }
 
 /* -------------------- Tab 切换 -------------------- */
-const TABS = ['cal','mine','received','friends','feedback','adminfb'];
+const TABS = ['cal','pool','mine','received','friends','feedback','adminfb'];
 async function switchTab(name){
   if(name === 'adminfb' && !(me && me.isAdmin)) return;   // 非管理员不可进入
   if(name === 'feedback' && me && me.isAdmin) name = 'adminfb';   // 管理员只看反馈管理
@@ -1451,6 +1594,7 @@ async function switchTab(name){
   TABS.forEach(k => hide('tab-' + k));
   show('tab-' + name);
   if(name === 'cal')      await renderCalendar();
+  if(name === 'pool')     await renderPool();
   if(name === 'mine')     await renderMine();
   if(name === 'received') await renderReceived();
   if(name === 'friends')  await renderFriends();
@@ -1742,6 +1886,162 @@ async function renderReceived(){
     });
   }catch(e){ box.innerHTML = '<div class="empty2">' + esc(t('msg.loadFail')) + '：' + esc(trErr(e.message)) + '</div>'; }
 }
+
+/* -------------------- 公共祝福池 -------------------- */
+let poolGuest = LS.get('pool_guest', false) === true;
+
+function poolIdentity(){
+  return {
+    asGuest: !!poolGuest,
+    guestName: $('poolGuestName') ? $('poolGuestName').value.trim() : '',
+  };
+}
+
+function syncPoolIdentity(){
+  const box = $('poolIdentity');
+  if(!box) return;
+  box.querySelectorAll('.seg-btn').forEach(b => {
+    b.classList.toggle('on', (b.dataset.guest === '1') === !!poolGuest);
+  });
+  const g = $('poolGuestName');
+  if(g){
+    g.style.display = poolGuest ? '' : 'none';
+    if(poolGuest && !g.value) g.value = LS.get('pool_guest_name', '') || '';
+  }
+}
+
+(function bindPoolIdentity(){
+  const box = $('poolIdentity');
+  if(!box) return;
+  box.querySelectorAll('.seg-btn').forEach(b => {
+    b.onclick = () => {
+      poolGuest = b.dataset.guest === '1';
+      LS.set('pool_guest', poolGuest);
+      syncPoolIdentity();
+      if(poolGuest && $('poolGuestName')) $('poolGuestName').focus();
+    };
+  });
+})();
+
+function poolCard(tp){
+  const praises = tp.praises || [];
+  const d = document.createElement('div');
+  d.className = 'pool-card';
+
+  const head = document.createElement('div');
+  head.className = 'pool-head';
+  head.innerHTML = '🌠 <b>' + esc(tp.displayName || t('wish.anon')) + '</b>' +
+    (tp.isGuest ? '<span class="pool-tag guest">' + esc(t('pool.guestTag')) + '</span>' : '') +
+    (tp.isMine ? '<span class="pool-tag">' + esc(t('pool.meTag')) + '</span>' : '') +
+    '<span>' + esc(fmtTs(tp.createdAt)) + '</span>' +
+    '<span>· ' + esc(tf('pool.count', { n: praises.length })) + '</span>';
+  if(tp.isMine || (me && me.isAdmin)){
+    const del = document.createElement('button');
+    del.className = 'ghost pool-del';
+    del.textContent = t('pool.del');
+    del.onclick = async () => {
+      if(!confirm(t('pool.delConfirm'))) return;
+      del.disabled = true;
+      try{ await API.poolDel(tp.id); await renderPool(); }
+      catch(e){ del.disabled = false; alert(trErr(e.message)); }
+    };
+    head.appendChild(del);
+  }
+  d.appendChild(head);
+
+  const txt = document.createElement('div');
+  txt.className = 'pool-text';
+  txt.textContent = tp.content;
+  d.appendChild(txt);
+
+  // 弹幕池：每条夸夸从右往左循环滚动
+  const dm = document.createElement('div');
+  dm.className = 'dm-box';
+  if(!praises.length){
+    dm.innerHTML = '<div class="dm-empty">' + esc(t('pool.noPraise')) + '</div>';
+  }else{
+    praises.slice(-60).forEach((pr, i) => {
+      const it = document.createElement('span');
+      it.className = 'dm-item' + (pr.isGuest ? ' guest' : '');
+      it.textContent = (pr.displayName || t('wish.anon')) + '：' + pr.content;
+      const dur = 16 + (i % 5) * 3;
+      it.style.top = ((i % 3) * 26 + 4) + 'px';
+      it.style.animationDuration = dur + 's';
+      it.style.animationDelay = '-' + ((i * 3.7) % dur).toFixed(1) + 's';
+      dm.appendChild(it);
+    });
+  }
+  d.appendChild(dm);
+
+  const row = document.createElement('div');
+  row.className = 'pool-reply';
+  const inp = document.createElement('input');
+  inp.placeholder = tf('pool.praisePh', { name: tp.displayName || t('wish.anon') });
+  const btn = document.createElement('button');
+  btn.textContent = t('pool.praiseSend');
+  const send = async () => {
+    const val = inp.value.trim();
+    if(!val){ inp.focus(); return; }
+    const ident = poolIdentity();
+    if(ident.asGuest && !ident.guestName){ alert(t('pool.needGuestName')); return; }
+    if(ident.asGuest) LS.set('pool_guest_name', ident.guestName);
+    btn.disabled = true;
+    try{
+      await API.poolPraise(tp.id, val, ident.asGuest, ident.guestName);
+      inp.value = '';
+      await renderPool();
+    }catch(e){
+      btn.disabled = false;
+      alert(trErr(e.message));
+    }
+  };
+  btn.onclick = send;
+  inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); send(); } });
+  row.appendChild(inp); row.appendChild(btn);
+  d.appendChild(row);
+  return d;
+}
+
+async function renderPool(){
+  const box = $('poolList');
+  if(!box) return;
+  syncPoolIdentity();
+  box.innerHTML = '<div class="empty2">' + esc(t('loading')) + '</div>';
+  try{
+    const data = await API.poolList();
+    const list = (data && data.items) || [];
+    if(!list.length){ box.innerHTML = '<div class="empty2">' + esc(t('pool.empty')) + '</div>'; return; }
+    box.innerHTML = '';
+    list.forEach(tp => box.appendChild(poolCard(tp)));
+  }catch(e){
+    box.innerHTML = '<div class="empty2">' + esc(t('msg.loadFail')) + '：' + esc(trErr(e.message)) + '</div>';
+  }
+}
+
+$('poolRefresh').onclick = () => renderPool();
+
+$('poolSend').onclick = async () => {
+  const msg = $('poolMsg');
+  const content = $('poolText').value.trim();
+  if(!content){ msg.textContent = t('pool.needText'); msg.className = 'msg err'; return; }
+  const ident = poolIdentity();
+  if(ident.asGuest && !ident.guestName){
+    msg.textContent = t('pool.needGuestName'); msg.className = 'msg err';
+    $('poolGuestName').focus(); return;
+  }
+  if(ident.asGuest) LS.set('pool_guest_name', ident.guestName);
+  $('poolSend').disabled = true;
+  try{
+    await API.poolPost(content, ident.asGuest, ident.guestName);
+    $('poolText').value = '';
+    msg.textContent = t('pool.sent'); msg.className = 'msg ok';
+    await renderPool();
+  }catch(e){
+    msg.textContent = trErr((e && e.message) ? e.message : '网络异常，请重试');
+    msg.className = 'msg err';
+  }
+  $('poolSend').disabled = false;
+};
 
 /* -------------------- 好友 -------------------- */
 async function renderFriends(){

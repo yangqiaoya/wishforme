@@ -173,6 +173,36 @@ async function ensureFriendReq(DB) {
   friendReqReady = true;
 }
 
+/* ---------------- 公共祝福池 ----------------
+   所有登录用户可见。发表 / 夸夸都可选择「用账号昵称」或「游客身份」，
+   游客身份只是展示昵称，仍记录 user_id 用于作者删除权限。
+   表结构按需自建，避免忘记执行 schema.sql 时整块功能不可用。 */
+let poolReady = false;
+async function ensurePool(DB) {
+  if (poolReady) return;
+  await DB.prepare(
+    'create table if not exists blessing_pool (' +
+    ' id integer primary key autoincrement,' +
+    ' user_id integer not null,' +
+    ' display_name text not null,' +
+    ' is_guest integer not null default 0,' +
+    ' content text not null,' +
+    ' created_at integer not null default (unixepoch()))'
+  ).run();
+  await DB.prepare(
+    'create table if not exists pool_praises (' +
+    ' id integer primary key autoincrement,' +
+    ' pool_id integer not null,' +
+    ' user_id integer not null,' +
+    ' display_name text not null,' +
+    ' is_guest integer not null default 0,' +
+    ' content text not null,' +
+    ' created_at integer not null default (unixepoch()))'
+  ).run();
+  await DB.prepare('create index if not exists idx_pool_praises_pool on pool_praises (pool_id)').run();
+  poolReady = true;
+}
+
 /* ---------------- 游客留言写入 ----------------
    正常库 wishes.from_id 可空，游客留言存 null。
    早期手动建的库可能 from_id 既是 NOT NULL 又挂了外键，写 null / 负数都会失败：
@@ -602,6 +632,113 @@ async function handle(context) {
   }
 
   if (!user) return err(401, '未登录');
+
+  /* ---- 公共祝福池：列表（含每条祝福下的弹幕夸夸） ---- */
+  if (p === '/pool' && req.method === 'GET') {
+    const DB = requireDB(env);
+    await ensurePool(DB);
+    const r = await DB.prepare(
+      'select id,user_id,display_name,is_guest,content,created_at from blessing_pool order by id desc limit 100'
+    ).all();
+    const topics = r.results || [];
+    const ids = topics.map(x => x.id);
+
+    let pr = { results: [] };
+    if (ids.length) {
+      pr = await DB.prepare(
+        'select id,pool_id,user_id,display_name,is_guest,content,created_at from pool_praises ' +
+        'where pool_id in (' + ids.map(() => '?').join(',') + ') order by id limit 2000'
+      ).bind(...ids).all();
+    }
+    const byPool = {};
+    (pr.results || []).forEach(x => { (byPool[x.pool_id] = byPool[x.pool_id] || []).push(x); });
+    const mine = (row) => row.user_id != null && Number(row.user_id) === Number(user.id);
+
+    return json({
+      items: topics.map(tp => ({
+        id: tp.id,
+        content: tp.content,
+        displayName: tp.display_name,
+        isGuest: !!tp.is_guest,
+        isMine: mine(tp),
+        createdAt: tp.created_at,
+        praises: (byPool[tp.id] || []).map(pp => ({
+          id: pp.id,
+          content: pp.content,
+          displayName: pp.display_name,
+          isGuest: !!pp.is_guest,
+          isMine: mine(pp),
+          createdAt: pp.created_at,
+        })),
+      })),
+    });
+  }
+
+  /* ---- 公共祝福池：发表一条祝福 ---- */
+  if (p === '/pool' && req.method === 'POST') {
+    if (!rateLimit('pool:' + user.id, 20, 3600 * 1000)) return err(429, '发表太频繁，请稍后再试');
+    const content = String(body.content || '').trim();
+    if (!content) return err(400, '写点什么再发表吧');
+    if (content.length > 500) return err(400, '内容太长啦（最多 500 字）');
+
+    let displayName, isGuest = body.asGuest ? 1 : 0;
+    if (isGuest) {
+      displayName = String(body.guestName || '').trim().slice(0, 20);
+      if (!displayName) return err(400, '请填写游客昵称');
+    } else {
+      displayName = user.nickname || user.username;
+    }
+
+    const DB = requireDB(env);
+    await ensurePool(DB);
+    const r = await DB.prepare(
+      'insert into blessing_pool (user_id,display_name,is_guest,content) values (?,?,?,?)'
+    ).bind(user.id, displayName, isGuest, content).run();
+    return json({ ok: true, id: (r.meta && r.meta.last_row_id) || null });
+  }
+
+  /* ---- 公共祝福池：给某条祝福夸夸 ---- */
+  const poolPraise = p.match(/^\/pool\/(\d+)\/praises$/);
+  if (poolPraise && req.method === 'POST') {
+    const pid = parseInt(poolPraise[1], 10);
+    if (!rateLimit('poolp:' + user.id, 60, 3600 * 1000)) return err(429, '夸夸太频繁，请稍后再试');
+    const content = String(body.content || '').trim();
+    if (!content) return err(400, '写点什么再夸夸吧');
+    if (content.length > 200) return err(400, '夸夸内容太长啦（最多 200 字）');
+
+    let displayName, isGuest = body.asGuest ? 1 : 0;
+    if (isGuest) {
+      displayName = String(body.guestName || '').trim().slice(0, 20);
+      if (!displayName) return err(400, '请填写游客昵称');
+    } else {
+      displayName = user.nickname || user.username;
+    }
+
+    const DB = requireDB(env);
+    await ensurePool(DB);
+    const tp = await DB.prepare('select id from blessing_pool where id=?').bind(pid).first();
+    if (!tp) return err(404, '祝福不存在');
+    await DB.prepare(
+      'insert into pool_praises (pool_id,user_id,display_name,is_guest,content) values (?,?,?,?,?)'
+    ).bind(pid, user.id, displayName, isGuest, content).run();
+    return json({ ok: true });
+  }
+
+  /* ---- 公共祝福池：删除自己的祝福（管理员可删任意） ---- */
+  const poolDel = p.match(/^\/pool\/(\d+)$/);
+  if (poolDel && req.method === 'DELETE') {
+    const pid = parseInt(poolDel[1], 10);
+    const DB = requireDB(env);
+    await ensurePool(DB);
+    const tp = await DB.prepare('select user_id from blessing_pool where id=?').bind(pid).first();
+    if (!tp) return json({ ok: true });
+    if (Number(tp.user_id) !== Number(user.id) && !isAdminUser(user)) return err(403, '无权限');
+    await DB.batch([
+      DB.prepare('delete from pool_praises where pool_id=?').bind(pid),
+      DB.prepare('delete from blessing_pool where id=?').bind(pid),
+    ]);
+    return json({ ok: true });
+  }
 
   /* ---- 日历：我写的 + 收到的 ---- */
   if (p === '/calendar') {
