@@ -182,8 +182,10 @@
   .pool-tip{font-size:12px;color:var(--sub);line-height:1.7;margin-bottom:12px}
   .pool-compose{border:1px solid var(--line);border-radius:11px;padding:12px;background:#0a1a12;margin-bottom:16px}
   .pool-compose textarea{min-height:84px}
-  .pool-idlabel{font-size:12px;color:var(--sub)}
-  .pool-headtools{align-items:center}
+  .pool-idlabel{font-size:12px;color:var(--sub);flex:0 0 auto}
+  .pool-idrow{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
+  .pool-idrow .seg{flex:0 0 auto}
+  .pool-idrow input{width:110px;min-width:0;flex:0 1 110px;padding:5px 8px;font-size:12px}
   .pool-sendrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
   .pool-sendrow .msg{margin:0;flex:1;min-width:120px}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
@@ -279,6 +281,10 @@
 
     /* --- 面板通用 --- */
     .panel{padding:14px;border-radius:10px}
+
+    /* --- 祝福池：身份切换与游客昵称保持同一行 --- */
+    .pool-idrow{width:100%;justify-content:center;gap:6px}
+    .pool-idrow input{font-size:16px}
 
     /* --- 日历 --- */
     .calhead{flex-wrap:wrap;margin-bottom:10px}
@@ -433,14 +439,13 @@
     <div class="panel" id="tab-pool" style="display:none">
       <div class="calhead" style="margin-bottom:12px">
         <h2 style="font-size:17px" data-i18n="pool.title"></h2>
-        <div class="nav pool-headtools">
-          <button class="ghost" id="poolRefresh" style="width:auto" data-i18n="pool.refresh"></button>
+        <div class="pool-idrow">
           <span class="pool-idlabel" data-i18n="pool.identity"></span>
           <div class="seg" id="poolIdentity">
             <button type="button" class="seg-btn on" data-guest="0" data-i18n="pool.asMe"></button>
             <button type="button" class="seg-btn" data-guest="1" data-i18n="pool.asGuest"></button>
           </div>
-          <input id="poolGuestName" data-i18n-ph="pool.guestName" style="display:none;width:auto;min-width:120px;max-width:180px">
+          <input id="poolGuestName" data-i18n-ph="pool.guestName" style="display:none">
         </div>
       </div>
       <div class="pool-tip" data-i18n="pool.tip"></div>
@@ -781,7 +786,6 @@ const I18N = {
     'pool.asGuest': '游客身份',
     'pool.guestName': '游客昵称',
     'pool.send': '发表',
-    'pool.refresh': '刷新',
     'pool.praisePh': '夸夸 {name}…',
     'pool.praiseSend': '发送',
     'pool.empty': '还没有人发表祝福，来写下第一条吧',
@@ -969,7 +973,6 @@ const I18N = {
     'pool.asGuest': 'Guest',
     'pool.guestName': 'Guest nickname',
     'pool.send': 'Publish',
-    'pool.refresh': 'Refresh',
     'pool.praisePh': 'Praise {name}…',
     'pool.praiseSend': 'Send',
     'pool.empty': 'No blessings yet — be the first to share one',
@@ -2019,8 +2022,6 @@ async function renderPool(){
     box.innerHTML = '<div class="empty2">' + esc(t('msg.loadFail')) + '：' + esc(trErr(e.message)) + '</div>';
   }
 }
-
-$('poolRefresh').onclick = () => renderPool();
 
 $('poolSend').onclick = async () => {
   const msg = $('poolMsg');
