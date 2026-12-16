@@ -121,7 +121,7 @@
        background:var(--card);border:1px solid var(--line);border-radius:12px;
        padding:12px 16px;margin-bottom:14px;gap:12px;flex-wrap:wrap;
        border-top:3px solid var(--pri)}
-  .top .who{font-size:14px}
+  .top .who{font-size:15px;line-height:1.5}
   .top .who b{color:var(--gold)}
   .topright{display:flex;align-items:center;gap:8px}
   .tabs{display:flex;gap:6px;flex-wrap:wrap}
@@ -274,7 +274,7 @@
 
     /* --- 顶栏 --- */
     .top{padding:10px 12px;gap:10px;margin-bottom:10px;border-radius:10px}
-    .top .who{font-size:13px;width:100%;text-align:center;order:-1}
+    .top .who{font-size:17px;line-height:1.5;width:100%;text-align:center;order:-1}
     .topright{width:100%;justify-content:center}
     .tabs{width:100%;justify-content:center}
     .tab{padding:6px 10px;font-size:13px;flex:1 1 auto;text-align:center;min-width:0;white-space:nowrap}
@@ -779,7 +779,7 @@ const I18N = {
     'fb.replyTitle': '回复这条反馈', 'fb.delConfirm': '删除这条反馈？',
     'fb.unreadCount': '未读 {n} 条', 'fb.on': '提交于',
     'pool.title': '🌌 祝福池',
-    'pool.tip': '可以写下成就清单，所有登录的小伙伴都能看到，并会用弹幕给你夸夸。可切换用账号昵称或游客身份发表。',
+    'pool.tip': '可以写下你的小成就，所有登录的小伙伴都能看到，并会用弹幕给你夸夸。可切换用账号昵称或游客身份发表。',
     'pool.placeholder': '分享一件开心的事',
     'pool.identity': '发表身份',
     'pool.asMe': '用我的昵称',
@@ -837,7 +837,7 @@ const I18N = {
     'link.forgot': '忘记密码',
     'btn.security': '安全设置',
     'sec.title': '设置安全问题',
-    'sec.sub': '设置后，忘记密码时可以用它重置密码，随时可以在这里修改。',
+    'sec.sub': '设置后，忘记密码时可以用它重置密码。',
     'sec.q': '安全问题', 'sec.a': '安全答案', 'sec.pw': '当前密码（验证身份）',
     'sec.save': '保存',
     'sec.ok': '已保存，忘记密码时可以用它重置',
@@ -1547,10 +1547,10 @@ function renderWhoBox(){
   const name = me.nickname || me.username;
   // 昵称与账号相同（或未设置昵称）时不再重复显示账号
   const sub  = (me.nickname && me.nickname !== me.username)
-    ? ' <span style="color:var(--sub);font-size:12px">· ' + esc(me.username) + '</span>'
+    ? ' <span style="color:var(--sub);font-size:13px">· ' + esc(me.username) + '</span>'
     : '';
   $('whoBox').innerHTML = '你好，<b>' + esc(name) + '</b>' + sub +
-    ' <button class="ghost" id="copyShareBtnTop" style="margin-left:10px;padding:4px 10px;font-size:12px;width:auto">' +
+    ' <button class="ghost" id="copyShareBtnTop" style="margin-left:10px;padding:4px 10px;font-size:13px;width:auto">' +
     esc(t('btn.copyShare')) + '</button>';
   const b = $('copyShareBtnTop'); if(b) b.onclick = copyShareLink;
 }
