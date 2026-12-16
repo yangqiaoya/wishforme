@@ -173,6 +173,22 @@ async function ensureFriendReq(DB) {
   friendReqReady = true;
 }
 
+/* ---------------- 游客留言写入 ----------------
+   正常库 wishes.from_id 可空，游客留言存 null。
+   早期手动建的库 from_id 是 NOT NULL，写 null 会报 500（线上已确认是这个问题）：
+   此时退化成负数「伪 id」，保证不与真实用户冲突、同一天多个游客也不会撞唯一索引。 */
+async function insertGuestWish(DB, toId, name, date, text) {
+  const sql = 'insert into wishes (from_id,to_id,from_name,date,text,wish_type) values (?,?,?,?,?,?)';
+  try {
+    await DB.prepare(sql).bind(null, toId, name, date, text, 'bless').run();
+  } catch (e) {
+    const msg = String(e && e.message ? e.message : e);
+    if (!/NOT NULL/i.test(msg)) throw e;
+    const ghostId = -(Date.now() * 1000 + Math.floor(Math.random() * 1000));
+    await DB.prepare(sql).bind(ghostId, toId, name, date, text, 'bless').run();
+  }
+}
+
 /* ---------------- 限流（进程内，够挡住简单的爆破/刷屏；多实例下非全局精确） ---------------- */
 const RL = new Map();
 function rateLimit(key, limit, windowMs) {
@@ -450,9 +466,7 @@ async function handle(context) {
           'select id from wishes where to_id=? and date=? and from_name=? and text=?'
         ).bind(u.id, date, name, trimmedText).first();
         if (!dup) {
-          await DB.prepare(
-            'insert into wishes (from_id,to_id,from_name,date,text,wish_type) values (?,?,?,?,?,?)'
-          ).bind(null, u.id, name, date, trimmedText, 'bless').run();
+          await insertGuestWish(DB, u.id, name, date, trimmedText);
         }
       }
       return json({ ok: true });
