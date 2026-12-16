@@ -722,7 +722,8 @@ const I18N = {
     'msg.calFail': '日历加载失败',
     'public.owner': '的祝福日历', 'public.tip': '点任意日期，写下你想送给 TA 的祝福',
     'public.visitor': '你好，', 'public.clearName': '清除昵称',
-    'public.vTip': '登录用户会自动用账号身份写，否则请在写祝福时填个昵称',
+    'public.vTip': '你可以直接用游客身份写祝福（填个昵称即可），也可以先注册 / 登录，用账号身份写。',
+    'public.guestWrite': '游客身份写祝福', 'public.loginWrite': '注册 / 登录后写',
     'public.logged': '已登录，将用你的账号身份写祝福',
     'public.list': '收到的祝福',
     'public.foot1': '想拥有自己的祝福日历？',
@@ -875,7 +876,8 @@ const I18N = {
     'msg.calFail': 'Calendar failed to load',
     'public.owner': '\'s wish calendar', 'public.tip': 'Tap any date to write a wish for them',
     'public.visitor': 'Hi, ', 'public.clearName': 'Clear name',
-    'public.vTip': 'Signed-in users post as themselves, otherwise enter a nickname',
+    'public.vTip': 'Write as a guest (just leave a nickname), or sign up / log in to write with your account.',
+    'public.guestWrite': 'Write as guest', 'public.loginWrite': 'Sign up / log in first',
     'public.logged': 'Signed in — posting as your account',
     'public.list': 'wishes received',
     'public.foot1': 'Want your own calendar?',
@@ -1371,6 +1373,9 @@ $('btnSubmit').onclick = async () => {
     // 只记住账号，不再把明文密码写进 localStorage
     if($('remember').checked) localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username }));
     else localStorage.removeItem(REMEMBER_KEY);
+    // 从好友祝福日历跳来登录的，登录成功后自动回到那个日历
+    const back = LS.get('return_w', null);
+    if(back){ LS.set('return_w', null); location.href = SHARE_BASE + '?w=' + encodeURIComponent(back); return; }
     await enterApp();
   }catch(e){
     setMsg((e && e.message) ? e.message : '网络异常，请重试', 'err');
@@ -2153,12 +2158,17 @@ function renderPublicCalendar(data){
   }
 
   const clearLink = "localStorage.removeItem('wd_visitor');location.reload()";
+  const nameTip = (!me && LS.get(VISITOR_KEY, ''))
+    ? '<div class="tip" style="margin-top:6px">' + t('public.visitor') +
+      '<b style="color:var(--gold)">' + esc(LS.get(VISITOR_KEY, '')) + '</b>' +
+      '（<a style="color:var(--pri);cursor:pointer" onclick="' + clearLink + '">' + t('public.clearName') + '</a>）</div>'
+    : '';
   const visitorTip = !me
-    ? (LS.get(VISITOR_KEY, '')
-        ? '<div class="tip" style="margin-top:8px">' + t('public.visitor') +
-          '<b style="color:var(--gold)">' + esc(LS.get(VISITOR_KEY, '')) + '</b>' +
-          '（<a style="color:var(--pri);cursor:pointer" onclick="' + clearLink + '">' + t('public.clearName') + '</a>）</div>'
-        : '<div class="tip" style="margin-top:8px">' + t('public.vTip') + '</div>')
+    ? '<div class="tip" style="margin-top:8px">' + t('public.vTip') + '</div>' + nameTip +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
+        '<button class="ghost" id="pubGuestBtn" style="width:auto;margin:0;padding:8px 14px;font-size:13px">' + esc(t('public.guestWrite')) + '</button>' +
+        '<button class="ghost" id="pubLoginBtn" style="width:auto;margin:0;padding:8px 14px;font-size:13px">' + esc(t('public.loginWrite')) + '</button>' +
+      '</div>'
     : '<div class="tip" style="margin-top:8px">' + t('public.logged') + '</div>';
 
   $('publicView').innerHTML =
@@ -2208,6 +2218,14 @@ function renderPublicCalendar(data){
   $('pubCalGrid').querySelectorAll('.day:not(.blank)').forEach(el => {
     el.onclick = () => openModal(el.dataset.date, true);
   });
+  // 游客/登录 两种写祝福入口
+  const gb = $('pubGuestBtn');
+  if(gb) gb.onclick = () => openModal(todayKey(), true);           // 游客身份：直接打开今天的写祝福弹窗
+  const lb = $('pubLoginBtn');
+  if(lb) lb.onclick = () => {                                      // 先去注册/登录，登录成功后自动回到这里
+    LS.set('return_w', publicToken);
+    location.href = SHARE_BASE + '?w=' + encodeURIComponent(publicToken) + '&auth=1';
+  };
 }
 
 async function renderPublic(){
@@ -2352,7 +2370,11 @@ function paintUsageBadge(){
   }
 
   const p = (new URLSearchParams(location.search).get('w') || '').replace(/[\s\uFEFF\u200B-\u200D\u0000-\u001F]/g, '').trim();
-  if(p){ publicToken = p; isPublicMode = true; await renderPublic(); return; }
+  const authParam = new URLSearchParams(location.search).get('auth') === '1';
+  // 从祝福日历点「注册 / 登录」过来：先登录，成功后自动回跳
+  if(p && authParam) LS.set('return_w', p);
+  if(p && !authParam){ publicToken = p; isPublicMode = true; await renderPublic(); return; }
+  if(p && authParam && me){ location.href = SHARE_BASE + '?w=' + encodeURIComponent(p); return; }
 
   setMode('login');
   if(me){ await enterApp(); return; }
