@@ -38,6 +38,17 @@ CREATE TABLE IF NOT EXISTS friendships (
   PRIMARY KEY (user_id, friend_id)
 );
 
+-- 好友申请（加好友需对方同意）：同意后写入 friendships，申请记录删除。
+-- from_id 发起申请，to_id 接收申请。
+CREATE TABLE IF NOT EXISTS friend_requests (
+  from_id    INTEGER NOT NULL,
+  to_id      INTEGER NOT NULL,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+  PRIMARY KEY (from_id, to_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_friend_requests_to ON friend_requests (to_id);
+
 CREATE TABLE IF NOT EXISTS feedback (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id     INTEGER NOT NULL,

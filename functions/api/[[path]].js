@@ -158,6 +158,21 @@ async function uniqueInviteCode(DB) {
 
 const MAX_WISH = 2000;   // 祝福长度上限，防写爆 D1
 
+/* ---------------- 好友申请 ----------------
+   加好友不再直接双向写入 friendships，而是先写 friend_requests（待对方同意）。
+   表结构按需自建，避免忘记手动执行 schema.sql 时功能整体不可用。 */
+let friendReqReady = false;
+async function ensureFriendReq(DB) {
+  if (friendReqReady) return;
+  await DB.prepare(
+    'create table if not exists friend_requests (' +
+    ' from_id integer not null, to_id integer not null,' +
+    ' created_at integer not null default (unixepoch()),' +
+    ' primary key (from_id, to_id))'
+  ).run();
+  friendReqReady = true;
+}
+
 /* ---------------- 限流（进程内，够挡住简单的爆破/刷屏；多实例下非全局精确） ---------------- */
 const RL = new Map();
 function rateLimit(key, limit, windowMs) {
@@ -352,10 +367,14 @@ async function handle(context) {
     if (!uid) return err(500, '建号失败，请重试');
 
     if (hostId && hostId !== uid) {
-      await DB.batch([
-        DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(uid, hostId),
-        DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(hostId, uid),
-      ]);
+      // 邀请码只发起好友申请，需对方同意后才成为好友（好友功能已改为「需同意」）
+      try {
+        await ensureFriendReq(DB);
+        await DB.prepare('insert or ignore into friend_requests (from_id,to_id) values (?,?)')
+          .bind(uid, hostId).run();
+      } catch (e) {
+        console.log('[friends] 邀请码好友申请写入失败:', e && e.message ? e.message : e);
+      }
     }
 
     const token = await signToken({ id: uid, password_hash: pwHash }, requireSecret(env));
@@ -616,6 +635,29 @@ async function handle(context) {
   }
 
   /* ---- 好友 / 搜索 ---- */
+  if (p === '/users/search') {
+    const kw = (url.searchParams.get('kw') || '').trim();
+    if (!kw) return json([]);
+    const DB = requireDB(env);
+    await ensureFriendReq(DB);
+    const r = await DB.prepare(
+      'select id,username,nickname from users where (nickname like ? or username like ?) and id!=? limit 20'
+    ).bind('%' + kw + '%', '%' + kw + '%', user.id).all();
+    const fr = await DB.prepare('select friend_id from friendships where user_id=?').bind(user.id).all();
+    const fset = new Set((fr.results || []).map(x => x.friend_id));
+    // 我已经申请过的人（等待对方同意）/ 已经申请过我的人（可以直接同意）
+    const outReq = await DB.prepare('select to_id from friend_requests where from_id=?').bind(user.id).all();
+    const outSet = new Set((outReq.results || []).map(x => x.to_id));
+    const inReq = await DB.prepare('select from_id from friend_requests where to_id=?').bind(user.id).all();
+    const inSet = new Set((inReq.results || []).map(x => x.from_id));
+    return json((r.results || []).map(u => ({
+      ...u,
+      isFriend: fset.has(u.id),
+      reqOut: outSet.has(u.id),
+      reqIn: inSet.has(u.id),
+    })));
+  }
+
   if (p === '/friends' && req.method === 'GET') {
     const r = await env.DB.prepare(
       'select u.id,u.username,u.nickname,u.invite_code from friendships f ' +
@@ -624,28 +666,96 @@ async function handle(context) {
     return json(r.results || []);
   }
 
-  if (p === '/users/search') {
-    const kw = (url.searchParams.get('kw') || '').trim();
-    if (!kw) return json([]);
-    const r = await env.DB.prepare(
-      'select id,username,nickname from users where (nickname like ? or username like ?) and id!=? limit 20'
-    ).bind('%' + kw + '%', '%' + kw + '%', user.id).all();
-    const fr = await env.DB.prepare('select friend_id from friendships where user_id=?').bind(user.id).all();
-    const fset = new Set((fr.results || []).map(x => x.friend_id));
-    return json((r.results || []).map(u => ({ ...u, isFriend: fset.has(u.id) })));
+  /* ---- 收到的（待处理）好友申请 ---- */
+  if (p === '/friends/requests' && req.method === 'GET') {
+    const DB = requireDB(env);
+    await ensureFriendReq(DB);
+    const r = await DB.prepare(
+      'select u.id,u.username,u.nickname from friend_requests q ' +
+      'join users u on u.id=q.from_id where q.to_id=? order by q.created_at desc'
+    ).bind(user.id).all();
+    return json(r.results || []);
+  }
+
+  /* ---- 同意好友申请：双向建立好友关系并清掉申请 ---- */
+  if (p === '/friends/accept' && req.method === 'POST') {
+    const fid = parseInt(body.fromId, 10);
+    if (!fid) return err(400, '参数不对');
+    const DB = requireDB(env);
+    await ensureFriendReq(DB);
+    const req = await DB.prepare(
+      'select 1 from friend_requests where from_id=? and to_id=?'
+    ).bind(fid, user.id).first();
+    if (!req) return err(404, '申请不存在或已被处理');
+    await DB.batch([
+      DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(user.id, fid),
+      DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(fid, user.id),
+      DB.prepare('delete from friend_requests where (from_id=? and to_id=?) or (from_id=? and to_id=?)')
+        .bind(fid, user.id, user.id, fid),
+    ]);
+    return json({ ok: true });
+  }
+
+  /* ---- 拒绝好友申请 ---- */
+  if (p === '/friends/reject' && req.method === 'POST') {
+    const fid = parseInt(body.fromId, 10);
+    if (!fid) return err(400, '参数不对');
+    const DB = requireDB(env);
+    await ensureFriendReq(DB);
+    await DB.prepare('delete from friend_requests where from_id=? and to_id=?')
+      .bind(fid, user.id).run();
+    return json({ ok: true });
+  }
+
+  /* ---- 删除好友：双向解除关系，并清掉双向的待处理申请 ---- */
+  if (p.startsWith('/friends/') && req.method === 'DELETE') {
+    const fid = parseInt(p.split('/')[2], 10);
+    if (!fid) return err(400, '参数不对');
+    const DB = requireDB(env);
+    await DB.prepare(
+      'delete from friendships where (user_id=? and friend_id=?) or (user_id=? and friend_id=?)'
+    ).bind(user.id, fid, fid, user.id).run();
+    try {
+      await ensureFriendReq(DB);
+      await DB.prepare(
+        'delete from friend_requests where (from_id=? and to_id=?) or (from_id=? and to_id=?)'
+      ).bind(user.id, fid, fid, user.id).run();
+    } catch (e) {
+      console.log('[friends] 清理好友申请失败:', e && e.message ? e.message : e);
+    }
+    return json({ ok: true });
   }
 
   if (p === '/friends' && req.method === 'POST') {
     const pid = parseInt(body.peerId, 10);
     if (!pid) return err(400, '参数不对');
     if (pid === user.id) return err(400, '不能加自己');
-    const target = await env.DB.prepare('select 1 from users where id=?').bind(pid).first();
+    if (!rateLimit('fr:' + user.id, 20, 10 * 60 * 1000)) return err(429, '操作太频繁，请稍后再试');
+    const DB = requireDB(env);
+    await ensureFriendReq(DB);
+    const target = await DB.prepare('select 1 from users where id=?').bind(pid).first();
     if (!target) return err(400, '用户不存在');
-    await env.DB.batch([
-      env.DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(user.id, pid),
-      env.DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(pid, user.id),
-    ]);
-    return json({ ok: true });
+    const already = await DB.prepare(
+      'select 1 from friendships where user_id=? and friend_id=?'
+    ).bind(user.id, pid).first();
+    if (already) return json({ ok: true, already: true });
+    // 对方已经申请过我 → 直接视为同意，双向成为好友
+    const reverse = await DB.prepare(
+      'select 1 from friend_requests where from_id=? and to_id=?'
+    ).bind(pid, user.id).first();
+    if (reverse) {
+      await DB.batch([
+        DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(user.id, pid),
+        DB.prepare('insert or ignore into friendships (user_id,friend_id) values (?,?)').bind(pid, user.id),
+        DB.prepare('delete from friend_requests where (from_id=? and to_id=?) or (from_id=? and to_id=?)')
+          .bind(pid, user.id, user.id, pid),
+      ]);
+      return json({ ok: true, accepted: true });
+    }
+    // 普通情况：只记录申请，等对方同意
+    await DB.prepare('insert or ignore into friend_requests (from_id,to_id) values (?,?)')
+      .bind(user.id, pid).run();
+    return json({ ok: true, pending: true });
   }
 
   /* ---- 安全问题：登录后补设 / 修改（忘记密码靠它重置） ---- */

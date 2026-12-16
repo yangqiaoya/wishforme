@@ -70,6 +70,16 @@
         background:#0a1a12;color:var(--txt);font-size:15px;outline:none;font-family:inherit}
   input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,196,81,.15)}
   input.invalid{border-color:var(--red);background:rgba(230,57,70,.08)}
+  /* 密码显示/隐藏小眼睛 */
+  .pwwrap{position:relative;display:block}
+  .pwwrap input{padding-right:42px}
+  .pw-eye{position:absolute;top:50%;right:8px;transform:translateY(-50%);z-index:1;
+        width:24px;height:24px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;
+        background:transparent;border:none;box-shadow:none;border-radius:6px;
+        color:var(--sub);cursor:pointer}
+  .pw-eye:hover,.pw-eye:focus-visible{color:var(--gold);transform:translateY(-50%);box-shadow:none}
+  /* 隐藏浏览器（Edge/IE）自带的密码显示按钮，只保留自定义的小眼睛 */
+  input::-ms-reveal,input::-ms-clear{display:none;width:0;height:0}
   textarea{resize:vertical;min-height:90px;line-height:1.6}
   button{width:100%;margin-top:18px;padding:11px;border:none;border-radius:9px;
          background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;font-size:15px;cursor:pointer;
@@ -394,6 +404,7 @@
       </div>
       <h3 style="font-size:12px;color:var(--sub);margin:8px 0" data-i18n="title.friends"></h3>
       <div id="friendList"></div>
+      <div id="friendReqBox" style="margin-top:14px"></div>
       <div id="searchResult" style="margin-top:14px"></div>
     </div>
 
@@ -449,6 +460,7 @@
     <h3 data-i18n="sec.title"></h3>
     <div class="sub" data-i18n="sec.sub"></div>
     <div class="tip" id="secStatus" style="display:none"></div>
+    <div class="tip" id="secWarn" style="display:none;color:var(--gold)"></div>
     <label for="secQInput" data-i18n="sec.q"></label>
     <input id="secQInput" data-i18n-ph="ph.securityQ">
     <label for="secAInput" data-i18n="sec.a"></label>
@@ -652,7 +664,7 @@ const I18N = {
     'ph.password': '至少 6 位', 'ph.confirm': '再输一次密码',
     'ph.securityQ': '例如：你最喜欢的圣诞礼物是什么？',
     'ph.securityA': '答案写这里，别忘记哦',
-    'ph.invite': '填好友的邀请码，注册后自动成为好友',
+    'ph.invite': '填好友的邀请码，注册后会向 TA 发送好友申请',
     'ph.search': '搜索账号 / 昵称，找已注册的用户',
     'ph.visitor': '留个名字，让 TA 知道是谁送的',
     'ph.wish': '写点什么吧，比如：生日快乐，愿你所愿皆成真 🎂',
@@ -663,11 +675,17 @@ const I18N = {
     'btn.logout': '退出', 'btn.copyShare': '复制分享链接',
     'btn.prevY': '« 上一年', 'btn.nextY': '下一年 »', 'btn.today': '今天',
     'btn.save': '保 存', 'btn.share': '🔗 生成分享链接', 'btn.search': '搜索',
-    'btn.addFriend': '加好友', 'btn.adding': '添加中…', 'btn.friendDone': '已是好友',
+    'btn.addFriend': '加好友', 'btn.adding': '发送中…', 'btn.friendDone': '已是好友',
+    'btn.friendPending': '已申请', 'btn.friendAccept': '同意申请',
+    'btn.accept': '同意', 'btn.reject': '拒绝', 'btn.delFriend': '删除好友',
+    'msg.friendSent': '好友申请已发送，等待对方同意',
+    'confirm.delFriend': '确定删除好友 {name} 吗？',
+    'confirm.logout': '确定退出登录吗？',
     'btn.viewWishes': '看 TA 的祝福', 'btn.del': '删除',
     'cal.today': '⭐ 今天',
     'title.mine': '我写过的祝福', 'title.recv': '🎁 好友 / 访客写给你的祝福',
     'title.friends': '我的好友',
+    'title.friendReq': '好友申请',
     'title.feedback': '反馈留言', 'title.myFeedback': '我的反馈', 'title.adminfb': '反馈管理',
     'ph.fbContent': '告诉我们你的建议或遇到的问题…',
     'ph.fbContact': '联系方式（选填，方便我们回复你）',
@@ -703,7 +721,7 @@ const I18N = {
     'public.list': '收到的祝福',
     'public.foot1': '想拥有自己的祝福日历？',
     'public.foot2': '注册 / 登录',
-    'inviteBox': '🔑 你的邀请码：<b style="color:var(--gold)">{code}</b><br>好友注册时填上，你们会自动成为好友。',
+    'inviteBox': '🔑 你的邀请码：<b style="color:var(--gold)">{code}</b><br>好友注册时填上，会向你发送好友申请，你同意后成为好友。',
     'alert.share': '已复制你的分享链接：\n\n{url}\n\n发给好友，TA 可以在任何日期给你写祝福！',
     'alert.shareUrl': '已复制分享链接：\n{url}',
     'alert.viewUrl': '链接已复制，打开即可翻看 TA 的祝福：\n{url}',
@@ -716,6 +734,7 @@ const I18N = {
     'sec.save': '保存',
     'sec.ok': '已保存，忘记密码时可以用它重置',
     'sec.has': '当前的安全问题是：',
+    'sec.overwrite': '注意：保存后会用新的安全问题和答案覆盖原来的，旧答案将失效。',
     'sec.none': '你还没有设置安全问题，建议现在补上，否则忘记密码将无法自助找回。',
     'sec.needPw': '请输入当前密码',
     'forgot.title': '找回密码',
@@ -797,7 +816,7 @@ const I18N = {
     'ph.password': 'At least 6 characters', 'ph.confirm': 'Type it again',
     'ph.securityQ': 'e.g. What is your favorite Christmas gift?',
     'ph.securityA': 'Write the answer here — don\'t forget it!',
-    'ph.invite': 'Enter a friend’s code to auto-add each other',
+    'ph.invite': 'Enter a friend’s code — they will receive your friend request',
     'ph.search': 'Search username / nickname',
     'ph.visitor': 'Leave your name so they know who sent it',
     'ph.wish': 'Write something, e.g. Merry Christmas! 🎂',
@@ -808,11 +827,17 @@ const I18N = {
     'btn.logout': 'Log out', 'btn.copyShare': 'Copy share link',
     'btn.prevY': '« Prev year', 'btn.nextY': 'Next year »', 'btn.today': 'Today',
     'btn.save': 'SAVE', 'btn.share': '🔗 Share link', 'btn.search': 'Search',
-    'btn.addFriend': 'Add friend', 'btn.adding': 'Adding…', 'btn.friendDone': 'Friends',
+    'btn.addFriend': 'Add friend', 'btn.adding': 'Sending…', 'btn.friendDone': 'Friends',
+    'btn.friendPending': 'Requested', 'btn.friendAccept': 'Accept request',
+    'btn.accept': 'Accept', 'btn.reject': 'Reject', 'btn.delFriend': 'Remove friend',
+    'msg.friendSent': 'Friend request sent — waiting for approval',
+    'confirm.delFriend': 'Remove {name} from your friends?',
+    'confirm.logout': 'Log out of your account?',
     'btn.viewWishes': 'View wishes', 'btn.del': 'Delete',
     'cal.today': '⭐ Today',
     'title.mine': 'Wishes I wrote', 'title.recv': '🎁 Wishes written for you',
     'title.friends': 'My friends',
+    'title.friendReq': 'Friend requests',
     'title.feedback': 'Feedback', 'title.myFeedback': 'My feedback', 'title.adminfb': 'Feedback admin',
     'ph.fbContent': 'Tell us your suggestions or problems…',
     'ph.fbContact': 'Contact (optional, so we can reply)',
@@ -848,7 +873,7 @@ const I18N = {
     'public.list': 'wishes received',
     'public.foot1': 'Want your own calendar?',
     'public.foot2': 'Sign up / Log in',
-    'inviteBox': '🔑 Your invite code: <b style="color:var(--gold)">{code}</b><br>Friends who enter it become your friends automatically.',
+    'inviteBox': '🔑 Your invite code: <b style="color:var(--gold)">{code}</b><br>Friends who enter it will send you a friend request — accept it to become friends.',
     'alert.share': 'Share link copied:\n\n{url}\n\nSend it to a friend — they can write wishes on any date!',
     'alert.shareUrl': 'Share link copied:\n{url}',
     'alert.viewUrl': 'Link copied — open it to view their wishes:\n{url}',
@@ -861,6 +886,7 @@ const I18N = {
     'sec.save': 'Save',
     'sec.ok': 'Saved — you can now reset your password with it',
     'sec.has': 'Your current security question: ',
+    'sec.overwrite': 'Note: saving will replace your current security question — the old answer will no longer work.',
     'sec.none': 'No security question yet — we recommend setting one, otherwise you cannot recover your password yourself.',
     'sec.needPw': 'Please enter your current password',
     'forgot.title': 'Reset your password',
@@ -1067,6 +1093,26 @@ const RealAPI = {
       headers: withHeaders(), body: JSON.stringify({ peerId }) });
     return safeJson(r);
   },
+  async friendRequests(){
+    const r = await fetch(API_BASE+'/friends/requests', { credentials:'include', headers: authHeaders() });
+    const data = await safeJson(r);
+    return Array.isArray(data) ? data : (data.list || []);
+  },
+  async acceptFriend(fromId){
+    const r = await fetch(API_BASE+'/friends/accept', { method:'POST', credentials:'include',
+      headers: withHeaders(), body: JSON.stringify({ fromId }) });
+    return safeJson(r);
+  },
+  async rejectFriend(fromId){
+    const r = await fetch(API_BASE+'/friends/reject', { method:'POST', credentials:'include',
+      headers: withHeaders(), body: JSON.stringify({ fromId }) });
+    return safeJson(r);
+  },
+  async delFriend(peerId){
+    const r = await fetch(API_BASE+'/friends/'+encodeURIComponent(peerId),
+      { method:'DELETE', credentials:'include', headers: authHeaders() });
+    return safeJson(r);
+  },
   async forgotAsk(username){
     const r = await fetch(API_BASE+'/forgot/ask', { method:'POST',
       headers: withHeaders(), body: JSON.stringify({ username }) });
@@ -1240,8 +1286,8 @@ function setMode(m){
   $('switchText').textContent = reg ? t('switch.toLogin') : t('switch.toReg');
   $('switchLink').textContent = reg ? t('switch.linkLogin') : t('switch.linkReg');
   $('password').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
-  if(reg){ show('confirmLabel'); show('confirm'); show('inviteLabel'); show('inviteCode'); show('secqWrap'); secqOpen = false; hide('forgotRow'); }
-  else   { hide('confirmLabel'); hide('confirm'); hide('inviteLabel'); hide('inviteCode'); hide('secqWrap'); show('forgotRow'); }
+  if(reg){ show('confirmLabel'); showPwInput('confirm'); show('inviteLabel'); show('inviteCode'); show('secqWrap'); secqOpen = false; hide('forgotRow'); }
+  else   { hide('confirmLabel'); hidePwInput('confirm'); hide('inviteLabel'); hide('inviteCode'); hide('secqWrap'); show('forgotRow'); }
   renderSecq();
   setMsg('');
   validateForm();
@@ -1667,10 +1713,39 @@ async function renderReceived(){
 
 /* -------------------- 好友 -------------------- */
 async function renderFriends(){
-  const box = $('friendList');
+  const box = $('friendList'), reqBox = $('friendReqBox');
   box.innerHTML = '<div class="empty2">' + esc(t('loading')) + '</div>';
+  reqBox.innerHTML = '';
   try{
-    const list = await API.friends();
+    const [list, reqs] = await Promise.all([API.friends(), API.friendRequests()]);
+
+    // --- 待处理的好友申请 ---
+    if(reqs.length){
+      reqBox.innerHTML = '<h3 style="font-size:12px;color:var(--gold);margin:8px 0">' +
+        esc(t('title.friendReq')) + '（' + reqs.length + '）</h3>';
+      reqs.forEach(u => {
+        const d = document.createElement('div');
+        d.className = 'wcard';
+        d.innerHTML = '<div class="d">@' + esc(u.username) + '</div><div class="t">' + esc(u.nickname || u.username) + '</div>';
+        const acts = document.createElement('div'); acts.className = 'acts';
+        const b1 = document.createElement('button'); b1.textContent = t('btn.accept');
+        b1.onclick = async () => {
+          b1.disabled = true;
+          try{ await API.acceptFriend(u.id); await renderFriends(); }
+          catch(e){ b1.disabled = false; alert(trErr(e.message)); }
+        };
+        const b2 = document.createElement('button'); b2.className = 'ghost'; b2.textContent = t('btn.reject');
+        b2.onclick = async () => {
+          b2.disabled = true;
+          try{ await API.rejectFriend(u.id); await renderFriends(); }
+          catch(e){ b2.disabled = false; alert(trErr(e.message)); }
+        };
+        acts.append(b1, b2);
+        d.appendChild(acts); reqBox.appendChild(d);
+      });
+    }
+
+    // --- 好友列表 ---
     if(!list.length){ box.innerHTML = '<div class="empty2">' + t('empty.friends') + '</div>'; return; }
     box.innerHTML = '';
     list.forEach(u => {
@@ -1685,7 +1760,15 @@ async function renderFriends(){
         if(navigator.clipboard) navigator.clipboard.writeText(url).catch(()=>{});
         alert(tf('alert.viewUrl', { url: url }));
       };
-      acts.appendChild(b); d.appendChild(acts); box.appendChild(d);
+      const bd = document.createElement('button');
+      bd.className = 'ghost'; bd.textContent = t('btn.delFriend');
+      bd.onclick = async () => {
+        if(!confirm(tf('confirm.delFriend', { name: u.nickname || u.username }))) return;
+        bd.disabled = true;
+        try{ await API.delFriend(u.id); await renderFriends(); await $('btnSearch').click(); }
+        catch(e){ bd.disabled = false; alert(trErr(e.message)); }
+      };
+      acts.append(b, bd); d.appendChild(acts); box.appendChild(d);
     });
   }catch(e){ box.innerHTML = '<div class="empty2">' + esc(t('msg.loadFail')) + '：' + esc(trErr(e.message)) + '</div>'; }
 }
@@ -1705,11 +1788,28 @@ $('btnSearch').onclick = async () => {
       if(u.isFriend){
         const s = document.createElement('span'); s.className = 'badge'; s.textContent = t('btn.friendDone');
         acts.appendChild(s);
+      }else if(u.reqIn){
+        // 对方已经申请过我 → 直接同意
+        const b = document.createElement('button'); b.textContent = t('btn.friendAccept');
+        b.onclick = async () => {
+          b.disabled = true;
+          try{ await API.acceptFriend(u.id); await renderFriends(); await $('btnSearch').click(); }
+          catch(e){ b.disabled = false; alert(trErr(e.message)); }
+        };
+        acts.appendChild(b);
+      }else if(u.reqOut){
+        const s = document.createElement('span'); s.className = 'badge'; s.textContent = t('btn.friendPending');
+        acts.appendChild(s);
       }else{
         const b = document.createElement('button'); b.textContent = t('btn.addFriend');
         b.onclick = async () => {
           b.disabled = true; b.textContent = t('btn.adding');
-          try{ await API.addFriend(u.id); await renderFriends(); await $('btnSearch').click(); }
+          try{
+            await API.addFriend(u.id);
+            await renderFriends();
+            await $('btnSearch').click();
+            alert(t('msg.friendSent'));
+          }
           catch(e){ b.disabled = false; b.textContent = t('btn.addFriend'); alert(trErr(e.message)); }
         };
         acts.appendChild(b);
@@ -1835,6 +1935,7 @@ $('btnFbSubmit').onclick = async () => {
 
 /* -------------------- 退出 -------------------- */
 $('btnLogout').onclick = async () => {
+  if(!confirm(t('confirm.logout'))) return;         // 二次确认，避免误触直接退出
   try{ await API.logout(); }catch(e){}            // 同时清掉服务端 HttpOnly Cookie
   localStorage.removeItem(ME_KEY); localStorage.removeItem(TOKEN_KEY); me = null;
   hide('app'); hide('publicView'); show('auth');
@@ -1842,6 +1943,7 @@ $('btnLogout').onclick = async () => {
   const ft = $('tabBtnFeedback'); if(ft) ft.style.display = '';
   cur = new Date(); curTab = 'cal';
   $('password').value = ''; $('confirm').value = ''; setMode('login');
+  resetPwEyes();
 };
 
 /* -------------------- 忘记密码三步 -------------------- */
@@ -1973,6 +2075,7 @@ async function openSecurity(){
   setSecMsg('');
   const st = $('secStatus');
   st.style.display = 'none';
+  $('secWarn').style.display = 'none';
   show('secMask', 'flex');
   try{
     const data = await API.securityGet();
@@ -1980,6 +2083,8 @@ async function openSecurity(){
       $('secQInput').value = data.securityQ || '';
       st.textContent = t('sec.has') + '「' + (data.securityQ || '') + '」';
       st.style.display = 'block';
+      $('secWarn').textContent = t('sec.overwrite');
+      $('secWarn').style.display = 'block';
     }else if(data){
       st.textContent = t('sec.none');
       st.style.display = 'block';
@@ -2125,7 +2230,62 @@ function prefillRemembered(){
   }catch(e){}
 }
 
+/* -------------------- 密码显隐（小眼睛） -------------------- */
+const PW_IDS = ['password', 'confirm', 'secPwInput', 'forgotNewPw', 'forgotConfirmPw'];
+const EYE_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+const EYE_OFF_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19"></path><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+
+function initPwEyes(){
+  PW_IDS.forEach(id => {
+    const input = $(id);
+    if(!input || input.dataset.pweye) return;
+    input.dataset.pweye = '1';
+    const wrap = document.createElement('div');
+    wrap.className = 'pwwrap';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pw-eye';
+    btn.setAttribute('aria-label', '显示密码 / Show password');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.innerHTML = EYE_SVG;
+    btn.onclick = () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.innerHTML = show ? EYE_OFF_SVG : EYE_SVG;
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      input.focus({ preventScroll: true });
+    };
+    wrap.appendChild(btn);
+  });
+}
+// 退出后把所有密码框恢复成隐藏状态
+function resetPwEyes(){
+  PW_IDS.forEach(id => {
+    const input = $(id); if(!input) return;
+    input.type = 'password';
+    const btn = input.parentNode && input.parentNode.querySelector('.pw-eye');
+    if(btn){ btn.innerHTML = EYE_SVG; btn.setAttribute('aria-pressed', 'false'); }
+  });
+}
+
+// 带小眼睛的密码框显隐：包装层和输入框一起切换，避免留下孤立的眼睛按钮
+function showPwInput(id){
+  const el = $(id); if(!el) return;
+  el.style.display = 'block';
+  const w = el.parentNode;
+  if(w && w.classList && w.classList.contains('pwwrap')) w.style.display = 'block';
+}
+function hidePwInput(id){
+  const el = $(id); if(!el) return;
+  el.style.display = 'none';
+  const w = el.parentNode;
+  if(w && w.classList && w.classList.contains('pwwrap')) w.style.display = 'none';
+}
+
 (async function init(){
+  initPwEyes();
   applyI18n();
   Snow.init();
 
