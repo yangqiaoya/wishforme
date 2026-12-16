@@ -766,7 +766,7 @@ const I18N = {
     'msg.friendSent': '好友申请已发送，等待对方同意',
     'confirm.delFriend': '确定删除好友 {name} 吗？',
     'confirm.logout': '确定退出登录吗？',
-    'btn.viewWishes': '看 TA 的祝福', 'btn.del': '删除',
+    'btn.viewWishes': '看 TA 的祝福', 'btn.del': '删除', 'btn.backMine': '返回我的日历',
     'cal.today': '⭐ 今天',
     'title.mine': '我写过的祝福', 'title.recv': '🎁 好友 / 访客写给你的祝福',
     'title.friends': '我的好友',
@@ -828,7 +828,7 @@ const I18N = {
     'public.vTip': '你可以直接用游客身份写祝福（填个昵称即可），也可以先注册 / 登录，用账号身份写。',
     'public.guestWrite': '游客身份写祝福', 'public.loginWrite': '注册 / 登录后写',
     'public.logged': '已登录，将用你的账号身份写祝福',
-    'public.list': '收到的祝福',
+    'public.list': '我写给 TA 的祝福',
     'public.foot1': '想拥有自己的祝福日历？',
     'public.foot2': '注册 / 登录',
     'stats.users': '已有 {n} 人使用过',
@@ -953,7 +953,7 @@ const I18N = {
     'msg.friendSent': 'Friend request sent — waiting for approval',
     'confirm.delFriend': 'Remove {name} from your friends?',
     'confirm.logout': 'Log out of your account?',
-    'btn.viewWishes': 'View wishes', 'btn.del': 'Delete',
+    'btn.viewWishes': 'View wishes', 'btn.del': 'Delete', 'btn.backMine': 'Back to my calendar',
     'cal.today': '⭐ Today',
     'title.mine': 'Wishes I wrote', 'title.recv': '🎁 Wishes written for you',
     'title.friends': 'My friends',
@@ -1015,7 +1015,7 @@ const I18N = {
     'public.vTip': 'Write as a guest (just leave a nickname), or sign up / log in to write with your account.',
     'public.guestWrite': 'Write as guest', 'public.loginWrite': 'Sign up / log in first',
     'public.logged': 'Signed in — posting as your account',
-    'public.list': 'wishes received',
+    'public.list': 'wishes I wrote to them',
     'public.foot1': 'Want your own calendar?',
     'public.foot2': 'Sign up / Log in',
     'stats.users': '{n} people have joined',
@@ -2094,9 +2094,8 @@ async function renderFriends(){
       const b = document.createElement('button');
       b.textContent = t('btn.viewWishes');
       b.onclick = () => {
-        const url = SHARE_BASE + '?w=' + encodeURIComponent(u.invite_code || u.username);
-        if(navigator.clipboard) navigator.clipboard.writeText(url).catch(()=>{});
-        alert(tf('alert.viewUrl', { url: url }));
+        // 直接跳到好友的祝福日历（同标签页）
+        location.href = SHARE_BASE + '?w=' + encodeURIComponent(u.invite_code || u.username);
       };
       const bd = document.createElement('button');
       bd.className = 'ghost'; bd.textContent = t('btn.delFriend');
@@ -2492,6 +2491,8 @@ function renderPublicCalendar(data){
     : '<div class="tip" style="margin-top:8px">' + t('public.logged') + '</div>';
 
   $('publicView').innerHTML =
+    (me ? '<div style="margin-bottom:10px"><button class="ghost" id="pubBack" style="width:auto;padding:8px 16px">← ' +
+      esc(t('btn.backMine')) + '</button></div>' : '') +
     '<div class="panel" style="margin-bottom:14px">' +
       '<div class="calhead">' +
         '<div>' +
@@ -2512,7 +2513,7 @@ function renderPublicCalendar(data){
     '</div>' +
     (data.list && data.list.length ? (
       '<div class="panel">' +
-        '<h2 style="font-size:17px;margin-bottom:14px">📨 ' + esc(data.owner) + ' ' + esc(t('public.list')) + '（' + data.list.length + '）</h2>' +
+        '<h2 style="font-size:17px;margin-bottom:14px">📨 ' + esc(t('public.list')) + '（' + data.list.length + '）</h2>' +
         '<div class="list2">' +
           data.list.slice().reverse().map(w =>
             '<div class="wcard"><div class="d">📅 ' + esc(w.date) + ' · ' + esc(fromLabel(w)) + '</div>' +
@@ -2546,6 +2547,9 @@ function renderPublicCalendar(data){
     LS.set('return_w', publicToken);
     location.href = SHARE_BASE + '?w=' + encodeURIComponent(publicToken) + '&auth=1';
   };
+  // 已登录：可直接回到自己的日历
+  const pb = $('pubBack');
+  if(pb) pb.onclick = () => { location.href = location.pathname; };
 }
 
 async function renderPublic(){
